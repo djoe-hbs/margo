@@ -1,0 +1,1077 @@
+# ACT Guidelines CE v6.9.1 – rule catalogue.
+# mode: AUTO (apply), CONFIRM (pause, user accepts/skips), FLAG (pause, insert AU: query).
+# Handlers may set a stricter mode per hit. lang: en | de | any. subject: limits a rule to a title subject.
+# Edit titles/texts/modes here; logic lives in rules/*.py.
+
+rules:
+# ---------------------------------------------------------------- 0 General
+- id: "0.4"
+  group: "0 General & spelling"
+  act: "0.4"
+  title: "US spelling (Merriam-Webster)"
+  text: "For 'Wiley Standard' titles refer to Merriam-Webster for spelling. The copyeditor's responsibility is to ensure the accuracy of spelling."
+  mode: AUTO
+  lang: en
+  handler: spelling_us
+- id: "0.5a-wordlist"
+  group: "0 General & spelling"
+  act: "0.5a"
+  title: "Title word list (style sheet)"
+  text: "Imposing the author's/contributor's style is acceptable as long as it is consistent. Forms recorded in the title style sheet word list are imposed."
+  mode: AUTO
+  lang: any
+  handler: wordlist
+- id: "0.7"
+  group: "0 General & spelling"
+  act: "0.7"
+  title: "Inclusive language (change + query)"
+  text: "Apply Global Inclusive Language Guidelines. Wiley asks that while editing with DE&I in mind, you apply only these guidelines."
+  mode: FLAG
+  lang: any
+  handler: inclusive
+- id: "WS"
+  group: "0 General & spelling"
+  act: "–"
+  title: "Spaces and tabs (double spaces, space before punctuation)"
+  text: "Mechanical clean-up: multiple spaces, leading/trailing spaces, tabs in running text and captions, space before punctuation or inside parentheses."
+  mode: AUTO
+  lang: any
+  handler: whitespace
+- id: "REP-W"
+  group: "0 General & spelling"
+  act: "–"
+  title: "Repeated words (the the)"
+  text: "Delete accidentally repeated words."
+  mode: CONFIRM
+  lang: any
+  handler: repeated_words
+- id: "REP-S"
+  group: "0 General & spelling"
+  act: "–"
+  title: "Repeated sentences/passages (query)"
+  text: "Checklist: fix indisputable errors. A passage that appears twice in the chapter is queried."
+  mode: FLAG
+  lang: any
+  handler: repeated_sentences
+  params: {ngram: 10}
+
+# ---------------------------------------------------------------- 1 Punctuation & word styles
+- id: "SERIAL"
+  group: "1 Punctuation & word styles"
+  act: "–"
+  title: "Serial comma (A, B, and C)"
+  text: "Comma: serial comma (style sheet)."
+  mode: CONFIRM
+  lang: en
+  handler: serial_comma
+  default: false
+- id: "THAT-IS"
+  group: "1 Punctuation & word styles"
+  act: "–"
+  title: "Comma after “that is” / “namely”"
+  text: "Introductory 'that is' is followed by a comma."
+  mode: AUTO
+  lang: en
+  handler: that_is_comma
+- id: "HYPH-SP"
+  group: "3 Hyphens & dashes"
+  act: "3.2"
+  title: "No spaces around hyphens (take -made → take-made)"
+  text: "Hyphenated compounds are closed up around the hyphen."
+  mode: CONFIRM
+  lang: any
+  handler: hyphen_spacing
+- id: "1.9a"
+  group: "1 Punctuation & word styles"
+  act: "1.9a"
+  title: "Trademarks take an initial capital"
+  text: "Trademarks and trade names should take an initial cap, e.g. Xerox, Kleenex, Coca-Cola."
+  mode: AUTO
+  lang: any
+  handler: trademarks
+- id: "1.10-quotes"
+  group: "1 Punctuation & word styles"
+  act: "1.10"
+  title: "Straight → curly quotes; primes in chemical names"
+  text: "Change straight quotes into smart or curly quotes (style sheet). Use the prime symbol in chemical compound names (4,4′-methylenedianiline)."
+  mode: AUTO
+  lang: en
+  handler: quotes_curly
+- id: "1.10-double"
+  group: "1 Punctuation & word styles"
+  act: "1.10"
+  title: "Double quotes; single within"
+  text: "Quotes: double quotes; single within (style sheet)."
+  mode: CONFIRM
+  lang: en
+  handler: quotes_single_to_double
+- id: "1.10-punct"
+  group: "1 Punctuation & word styles"
+  act: "1.10"
+  title: "Period/comma inside closing quote (US)"
+  text: "US style: periods and commas go inside the closing quotation mark."
+  mode: AUTO
+  lang: en
+  handler: punct_inside_quotes
+- id: "1.16"
+  group: "1 Punctuation & word styles"
+  act: "1.16"
+  title: "Lowercase after a colon"
+  text: "Wiley Standard: text following a colon begins with a lower-case letter, unless it is a proper noun, book title/subtitle, or introduces speech, a series of sentences or a direct question."
+  mode: CONFIRM
+  lang: en
+  handler: colon_lowercase
+- id: "1.27-latin"
+  group: "1 Punctuation & word styles"
+  act: "1.27"
+  title: "Latin abbreviations: e.g., i.e., et al., etc., vs."
+  text: "Latin terms: e.g., and i.e., (with comma); vs.; et al. (style sheet). Latin abbreviations in notes and references (op. cit., ibid., loc. cit.) are retained."
+  mode: AUTO
+  lang: en
+  handler: latin_abbrev
+- id: "1.46"
+  group: "1 Punctuation & word styles"
+  act: "1.46"
+  title: "Foreign terms roman (in situ, et al., via)"
+  text: "Words from foreign languages follow the author's preference for roman or italic; the title style sheet sets 'in situ' in roman."
+  mode: AUTO
+  lang: any
+  handler: roman_terms
+- id: "1.60"
+  group: "1 Punctuation & word styles"
+  act: "1.60"
+  title: "Vague cross-references & page references (query)"
+  text: "Cross-references without a numerical indicator, e.g. 'in the next chapter', should be given a specific number. Query cross-references to page numbers."
+  mode: FLAG
+  lang: en
+  handler: vague_xrefs
+- id: "STYLE-so"
+  group: "1 Punctuation & word styles"
+  act: "–"
+  title: "Informal sentence opener “So” → “Thus,”"
+  text: "Baseline edit: informal sentence openers are made formal."
+  mode: CONFIRM
+  lang: en
+  handler: informal_openers
+  default: false
+- id: "ABBR"
+  group: "1 Punctuation & word styles"
+  act: "–"
+  title: "Abbreviations expanded at first use (query)"
+  text: "Checklist: abbreviations must be defined at first use in each chapter."
+  mode: FLAG
+  lang: any
+  handler: abbrev_first_use
+- id: "QUOTE-SRC"
+  group: "1 Punctuation & word styles"
+  act: "–"
+  title: "Quotations without a source (query)"
+  text: "Direct quotations need a source."
+  mode: FLAG
+  lang: any
+  handler: quote_source
+- id: "COLOR-K"
+  group: "1 Punctuation & word styles"
+  act: "PB"
+  title: "Colour references in a black-and-white book (query)"
+  text: "Checklist 6: check 'Number of text colors' in the PB (K = B/W) and modify references to color in the text as required."
+  mode: FLAG
+  lang: any
+  handler: color_refs
+
+# ---------------------------------------------------------------- 2 Numbers & units
+- id: "2.14"
+  group: "2 Numbers & units"
+  act: "2.14"
+  title: "Number starting a sentence"
+  text: "Spell out any number that begins a sentence. Reword sentences that begin with awkwardly large numbers."
+  mode: CONFIRM
+  lang: en
+  handler: number_sentence_start
+- id: "2.15-spell"
+  group: "2 Numbers & units"
+  act: "2.15"
+  title: "Spell out one through nine"
+  text: "Whole numbers: spell out one through nine (style sheet); numerals with units, percentages and in ranges."
+  mode: CONFIRM
+  lang: en
+  handler: spell_out_numbers
+  default: false
+- id: "2.17-range"
+  group: "2 Numbers & units"
+  act: "2.17"
+  title: "Number ranges with closed en rule"
+  text: "Number range: 1–3 (en rule, closed up). Reference page ranges with en rule."
+  mode: AUTO
+  lang: en
+  handler: ranges_en_dash
+- id: "2.32"
+  group: "2 Numbers & units"
+  act: "2.32"
+  title: "Dates: 2 October 2007"
+  text: "Order should be day/month/year without internal punctuation: 2 October 2007. Do not use st, nd, rd or th. Always use 2 October 2007 style rather than 02/10/07."
+  mode: AUTO
+  lang: en
+  handler: dates
+- id: "2.12"
+  group: "2 Numbers & units"
+  act: "2.12"
+  title: "Unit abbreviations take a singular verb"
+  text: "Abbreviations of units take a singular verb: 12 kilograms are but 12 kg is."
+  mode: CONFIRM
+  lang: en
+  handler: unit_verb_agreement
+- id: "SI-space"
+  group: "2 Numbers & units"
+  act: "App.1"
+  title: "Thin space between number and unit"
+  text: "Units of measure: provide a thin space between SI unit and its numeral (0.8 cm) (style sheet; NIST SI)."
+  mode: AUTO
+  lang: any
+  handler: unit_spacing
+- id: "SI-degC"
+  group: "2 Numbers & units"
+  act: "App.1"
+  title: "°C with thin space"
+  text: "Temperatures: 80 °C (degree sign, thin space)."
+  mode: AUTO
+  lang: any
+  handler: degree_celsius
+- id: "SI-percent"
+  group: "2 Numbers & units"
+  act: "2.27"
+  title: "Percent closed up (30%)"
+  text: "Percentages: use % symbol; 30–100% (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: percent
+- id: "SI-minus"
+  group: "2 Numbers & units"
+  act: "App.1"
+  title: "Minus sign (−) in exponents and negative values"
+  text: "Negative exponents and negative numbers use the minus sign (U+2212), not a hyphen."
+  mode: AUTO
+  lang: any
+  handler: minus_sign
+- id: "SI-slash"
+  group: "2 Numbers & units"
+  act: "App.1"
+  title: "Unit solidus → negative exponent (mS m−1)"
+  text: "Compound units with negative exponents: 32 mA cm−2, 35 kWh kg−1, mS m−1 (style sheet notes)."
+  mode: CONFIRM
+  lang: any
+  handler: unit_slash
+- id: "SI-times"
+  group: "2 Numbers & units"
+  act: "–"
+  title: "Multiplication sign with thin spaces (8 × 8)"
+  text: "Use thin spaces before and after the operators for instances such as 8 × 8 (style sheet)."
+  mode: AUTO
+  lang: any
+  handler: multiplication
+- id: "TIME-text"
+  group: "2 Numbers & units"
+  act: "9.18"
+  title: "Units of time spelled out in running text"
+  text: "Units of time: 3 hours; 70 hours; 5 days; 30 minutes (style sheet). Abbreviations only in tables (ACT 9.18)."
+  mode: AUTO
+  lang: en
+  handler: time_units_text
+- id: "THOUS"
+  group: "2 Numbers & units"
+  act: "2.16"
+  title: "Thousand separators: 12 000; 1000"
+  text: "Thousand separators: 12 000; 1000 (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: thousands
+- id: "FOLD"
+  group: "2 Numbers & units"
+  act: "–"
+  title: "-fold: twofold, 1.7-fold"
+  text: "-fold: twofold, 1.7-fold (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: fold
+
+# ---------------------------------------------------------------- 3 Hyphens, en/em rules
+- id: "3.2"
+  group: "3 Hyphens & dashes"
+  act: "3.2"
+  title: "Close up prefixes (nonlinear, cooperative)"
+  text: "Wiley style is to keep hyphens in noun compounds to a minimum: cooperative, coordinate, nonlinear. Hyphenate where closing is absurd: cross-section, semi-infinite. For multi-hyphened compounds 'non-' remains (non-profit-making)."
+  mode: AUTO
+  lang: en
+  handler: prefix_close
+- id: "3.12"
+  group: "3 Hyphens & dashes"
+  act: "3.12"
+  title: "En rule linking distinct items (electrode–electrolyte)"
+  text: "Use en rules to link distinct items or names for comparison or contrast: gas–liquid chromatography; the north–south divide."
+  mode: AUTO
+  lang: en
+  handler: en_dash_pairs
+- id: "3.12-places"
+  group: "3 Hyphens & dashes"
+  act: "3.12"
+  title: "En rule between countries/places (India–Singapore)"
+  text: "Use en rules to link distinct items or names (the north–south divide)."
+  mode: CONFIRM
+  lang: en
+  handler: country_pairs
+- id: "3.13"
+  group: "3 Hyphens & dashes"
+  act: "3.13"
+  title: "En rule between two persons' names (Michaelis–Menten)"
+  text: "Use en rules to link two names: Michaelis–Menten kinetics; the Robinson–Smart theory."
+  mode: AUTO
+  lang: en
+  handler: eponyms
+- id: "3.14"
+  group: "3 Hyphens & dashes"
+  act: "3.14"
+  title: "Em rule, closed up"
+  text: "Dashes: closed em dash for parenthetical purposes (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: em_dash
+
+# ---------------------------------------------------------------- 7 Headings
+- id: "7-case"
+  group: "7 Headings"
+  act: "7"
+  title: "Heading title case, no end period"
+  text: "Headings: title case without end periods. Minor words of 4 characters or fewer take lowercase; 5 or more take a capital. After hyphen use lowercase, except proper nouns (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: heading_case
+- id: "7-structure"
+  group: "7 Headings"
+  act: "7"
+  title: "Heading structure: lone subsections, numbering, parallel wording (query)"
+  text: "Checklist 12–13: verify ordering of heading levels; headings within each chapter are parallel in frequency, hierarchy and language structure."
+  mode: FLAG
+  lang: any
+  handler: heading_structure
+- id: "SECT-ORDER"
+  group: "7 Headings"
+  act: "–"
+  title: "End-of-chapter sections after References (query)"
+  text: "Acknowledgments and AI declarations appear before the References (JS note)."
+  mode: FLAG
+  lang: any
+  handler: section_order
+
+# ---------------------------------------------------------------- 8 Figures / 9 Tables
+- id: "8-label"
+  group: "8–9 Figures & tables"
+  act: "8"
+  title: "Figure/table labels: “Figure 2.1” (no period)"
+  text: "Figure/table labels 'Fig. 2.1.' changed to 'Figure 2.1' (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: figure_labels
+- id: "8-callout"
+  group: "8–9 Figures & tables"
+  act: "8"
+  title: "Callouts “Figure 2.4”, “Table 2.1” in roman"
+  text: "Callout: Figure 1.1; Table 2.1; callouts in roman (not bold) (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: figure_callouts
+- id: "8-parts"
+  group: "8–9 Figures & tables"
+  act: "8"
+  title: "Figure parts (a), (b); callouts Figure 1.4a,b"
+  text: "Use (a) and (b) for part labels in figure captions; citations: Figure 1.4a,b; Figure 1.4a–c (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: figure_parts
+- id: "8-caption"
+  group: "8–9 Figures & tables"
+  act: "8"
+  title: "Captions end with a period"
+  text: "Figure and table captions: sentence case with an end period (style sheet)."
+  mode: AUTO
+  lang: any
+  handler: caption_period
+- id: "8-callout-period"
+  group: "8–9 Figures & tables"
+  act: "8"
+  title: "Period after a parenthetical callout"
+  text: "A parenthetical callout belongs to its sentence: 'setup (Figure 2.5c).'"
+  mode: CONFIRM
+  lang: en
+  handler: callout_period
+- id: "8-crosscheck"
+  group: "8–9 Figures & tables"
+  act: "8"
+  title: "Figures/tables cited, in order, and existing (query)"
+  text: "Checklist 15–16: check the citations, callouts and order of all figures and tables."
+  mode: FLAG
+  lang: any
+  handler: figure_table_crosscheck
+- id: "9.9"
+  group: "8–9 Figures & tables"
+  act: "9.9"
+  title: "Column headings: sentence case, no periods"
+  text: "Column headings and stub columns: use sentence case unless letters must remain upper case (pH, DNA). No periods."
+  mode: AUTO
+  lang: en
+  handler: table_headings
+- id: "9.9a"
+  group: "8–9 Figures & tables"
+  act: "9.9a"
+  title: "First letter in each table cell capital"
+  text: "The first letter in each column should be capital (unless shown as hard lower case)."
+  mode: CONFIRM
+  lang: en
+  handler: table_cell_caps
+- id: "9.8"
+  group: "8–9 Figures & tables"
+  act: "9.8"
+  title: "Units repeated in table cells (query)"
+  text: "Units used throughout the table should be given in the title or a column heading and not repeated in the body of the table."
+  mode: FLAG
+  lang: any
+  handler: table_units_repeated
+- id: "9.18"
+  group: "8–9 Figures & tables"
+  act: "9.18"
+  title: "Time units in tables: s, min, h, d, wk, mo, yr"
+  text: "Where abbreviations for units of time are used in tables: s, min, h, d, wk, mo, yr. No plural 's'."
+  mode: AUTO
+  lang: en
+  handler: time_units_tables
+
+# ---------------------------------------------------------------- 11 Lists
+- id: "11.5"
+  group: "11 Lists"
+  act: "11.5 / 14.1.20"
+  title: "Inline list markers 1) 2) → (i) (ii)"
+  text: "The numbers or letters in a list can be identified with or without parentheses; inline lists use (i), (ii) (style sheet)."
+  mode: AUTO
+  lang: any
+  handler: inline_lists
+- id: "11.1-3"
+  group: "11 Lists"
+  act: "11.1–11.3"
+  title: "Displayed list punctuation"
+  text: "11.1 Use a colon to introduce a list. 11.2 Items of five words or fewer carry no end punctuation; mixed lists take periods on all items. 11.3 A list continuing a sentence ends with a period."
+  mode: CONFIRM
+  lang: en
+  handler: displayed_lists
+
+# ---------------------------------------------------------------- 14.1–14.2 Maths & equations
+- id: "14.1.1-greek"
+  group: "14.1 Maths & equations"
+  act: "14.1.1"
+  title: "Uppercase Greek in roman"
+  text: "Variables in italic; however upper-case Greek letters should be set in roman."
+  mode: AUTO
+  lang: any
+  handler: upper_greek_roman
+- id: "14.1.1-vars"
+  group: "14.1 Maths & equations"
+  act: "14.1.1"
+  title: "Single-letter variables in italic (“where X is …”)"
+  text: "Variables and parameters typeset in italic. Use italics for single-letter variables and roman for multi-letter variables (style sheet)."
+  mode: CONFIRM
+  lang: any
+  handler: where_variables_italic
+- id: "14.1.6a"
+  group: "14.1 Maths & equations"
+  act: "14.1.6a"
+  title: "Word subscripts in roman (x_min)"
+  text: "If a superscript or subscript is a word or an abbreviation, typeset in roman."
+  mode: CONFIRM
+  lang: any
+  handler: word_subscripts_roman
+- id: "14.1-EQ"
+  group: "14.1 Maths & equations"
+  act: "14.1.1 / 14.1.6 / 14.4.1"
+  title: "Equations: italic variables, roman words and molecules, · for multiplication"
+  text: "Inside Word equations: only single-letter variables and lowercase Greek letters are italic. Words and abbreviations (rate, max, ln), sub/superscripts that are words, labels or formulas (J_a, η_IR, M_MnO2), element symbols, molecules and ions (Fe³⁺, Fe(OH)₃, H₂O), uppercase Greek and π are roman. A full stop between two variables becomes a centred dot (I·d). Word doesn't track formatting inside equations, so each fix is made as a tracked replacement of that part of the equation."
+  mode: CONFIRM
+  lang: any
+  roles: all
+  handler: eq_style
+- id: "14.4-EQBAL"
+  group: "14.4 Chemistry"
+  act: "14.4.1"
+  title: "Reaction equations: product elements match the reactants (query)"
+  text: "In a reaction equation, an element on the right-hand side that does not appear on the left-hand side is queried (e.g. Mnⁿ⁺ + ne⁻ → M: should M be Mn?)."
+  mode: FLAG
+  lang: any
+  roles: all
+  subject: [chemistry]
+  handler: eq_balance
+- id: "14.2-where"
+  group: "14.1 Maths & equations"
+  act: "14.2.5"
+  title: "Lowercase “where” after a displayed equation"
+  text: "The explanation following a displayed equation continues the sentence: 'where …'."
+  mode: AUTO
+  lang: en
+  handler: where_after_equation
+- id: "14.2.5"
+  group: "14.1 Maths & equations"
+  act: "14.2.5"
+  title: "No punctuation after equations (chemistry/engineering)"
+  text: "Equations in chemistry, telecoms and engineering titles should not be punctuated as if text."
+  mode: AUTO
+  lang: any
+  handler: equation_punctuation
+- id: "14.2-callout"
+  group: "14.1 Maths & equations"
+  act: "14.2"
+  title: "Equation callouts “Eq. (2.1)”"
+  text: "Citation: Eq. (2.1) (style sheet)."
+  mode: AUTO
+  lang: en
+  handler: equation_callouts
+- id: "14.2.10"
+  group: "14.1 Maths & equations"
+  act: "14.2.10"
+  title: "Numbered equations not cross-referenced (query)"
+  text: "Equations do not need to be numbered unless they are cross-referenced in the text."
+  mode: FLAG
+  lang: any
+  handler: equation_crosscheck
+  default: false
+- id: "14.2.8"
+  group: "14.1 Maths & equations"
+  act: "14.2.8"
+  title: "Unmatched brackets"
+  text: "Brackets should normally appear in pairs; where a closing bracket is missing raise an author query."
+  mode: FLAG
+  lang: any
+  handler: brackets
+
+# ---------------------------------------------------------------- 14.4 Chemistry
+- id: "14.4.1-formula"
+  group: "14.4 Chemistry"
+  act: "14.4.1"
+  title: "Formula subscripts (H2O, KAl(SO4)2)"
+  text: "Right subscript for number of atoms/ions: H2O, SO42–. Check and correct the superscript and subscript formatting throughout (style sheet)."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_formulas
+- id: "14.4.1-charge"
+  group: "14.4 Chemistry"
+  act: "14.4.1"
+  title: "Ionic charges as superscript (Ca2+ not Ca++)"
+  text: "Right superscript for ionic charge: Na+, Ca2+ (not Ca++). Charges should be to the right of any superscripts."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_charges
+- id: "14.4.1-dot"
+  group: "14.4 Chemistry"
+  act: "14.4.1"
+  title: "Centred dot for hydrates (Na2SO4·10H2O)"
+  text: "Centred dots for additional compounds: Na2SO4·10H2O."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_hydrate_dot
+- id: "14.4.1-ox"
+  group: "14.4 Chemistry"
+  act: "14.4.1"
+  title: "Oxidation states closed up: iron(II), Fe(III)"
+  text: "For oxidation status, close up in parentheses to word or symbol: iron(II), Fe(III)."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_oxidation_state
+- id: "14.4.2"
+  group: "14.4 Chemistry"
+  act: "14.4.2"
+  title: "Inorganic compound names not hyphenated"
+  text: "Do not hyphenate compounds even as an adjective, e.g. sodium hydroxide, potassium chloride solution."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_inorganic_names
+- id: "14.4.4"
+  group: "14.4 Chemistry"
+  act: "14.4.4b–d"
+  title: "Italic locants (cis-, trans-, tert-, N-, o-/m-/p-)"
+  text: "Use an italic element symbol for attachments (N-ethylaniline) and italic prefixes cis-, trans-, tert-, sec-, o-, m-, p-; roman when used in a general sense."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_locants
+- id: "14.4-prime"
+  group: "14.4 Chemistry"
+  act: "14.4"
+  title: "Prime symbol in compound names (4,4′-)"
+  text: "Use the prime symbol consistently in chemical compound names (e.g., 4,4′-methylenedianiline) (style sheet)."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_primes
+- id: "14.4.6a"
+  group: "14.4 Chemistry"
+  act: "14.4.6a"
+  title: "Polymers: polystyrene, poly(vinyl chloride)"
+  text: "The prefix poly, followed by the monomer, is closed up; use parentheses for complex names."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_polymers
+- id: "14.4.7a"
+  group: "14.4 Chemistry"
+  act: "14.4.7a"
+  title: "Concentrations: 1.5 M HCl (no hyphen)"
+  text: "Use a roman letter with a thin space before and after: 1.5 M HCl. Do not use hyphenation: 'a 1.5 M HCl solution' not 'a 1.5-M HCl solution'."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_concentration
+- id: "14.4.9a"
+  group: "14.4 Chemistry"
+  act: "14.4.9a"
+  title: "State symbols on the line: (aq), (s), (l), (g)"
+  text: "Use aggregation symbols on line in equations that designate state: H2O (g), H2O (l), H2O (s)."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_state_symbols
+- id: "14.4-eqsp"
+  group: "14.4 Chemistry"
+  act: "14.4"
+  title: "Spacing in reaction equations"
+  text: "Consistent spacing in chemical equations: one space around + and reaction arrows (⇌, →), state symbols closed up to the species (Cu2+(aq)), no space inside a formula (H2O)."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_equation_spacing
+- id: "14.4.9b"
+  group: "14.4 Chemistry"
+  act: "14.4.9b"
+  title: "Capital Greek delta (ΔH)"
+  text: "Thermodynamic changes are indicated by a capital delta before the corresponding thermodynamic symbol."
+  mode: AUTO
+  lang: any
+  subject: [chemistry]
+  handler: chem_delta
+- id: "14.4.14"
+  group: "14.4 Chemistry"
+  act: "14.4.14"
+  title: "CH3 instead of Me"
+  text: "Use CH3 in place of Me for methyl; CH3Cl in place of MeCl."
+  mode: CONFIRM
+  lang: any
+  subject: [chemistry]
+  handler: chem_methyl
+
+# ---------------------------------------------------------------- 14.5 Life sciences / protected terms
+- id: "14.5.9"
+  group: "14.5 Life sciences & protected terms"
+  act: "14.5.9–10"
+  title: "Genus and species in italic; sp./var. roman"
+  text: "Genus and species names are presented in italics (Caenorhabditis elegans). Modifiers (ssp., var., cv.) in roman."
+  mode: AUTO
+  lang: any
+  handler: binomial_italic
+- id: "14.5.11"
+  group: "14.5 Life sciences & protected terms"
+  act: "14.5.11"
+  title: "Abbreviate genus after first mention"
+  text: "Spell out genus and species in full at first citation; abbreviate genus thereafter (B. marinus), except at the start of paragraphs, in tables and where ambiguous."
+  mode: CONFIRM
+  lang: any
+  handler: genus_abbreviation
+  default: false
+- id: "14.5.34"
+  group: "14.5 Life sciences & protected terms"
+  act: "14.5.34–35"
+  title: "Protected terms: Low Stress Handling®, Fear Free, physical therapy (log)"
+  text: "'Low Stress Handling®' and 'Fear Free' are protected terms; correct and log all occurrences. For veterinary books record all occurrences of 'physical therapy/therapist/physiotherapy'."
+  mode: AUTO
+  lang: any
+  handler: protected_terms
+
+# ---------------------------------------------------------------- 15 References & citations
+- id: "15-num"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Reference number followed by a space"
+  text: "Vancouver list: reference number followed by a space (title style)."
+  mode: AUTO
+  lang: any
+  handler: ref_number_separator
+- id: "15-and"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "No “and” before the last author"
+  text: "List all the authors' names; no 'and' before the last author (style sheet Vancouver examples)."
+  mode: AUTO
+  lang: any
+  handler: ref_and_last_author
+- id: "15-caps"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Author surnames not in capitals"
+  text: "Author names in Vancouver style: initials then surname in normal case."
+  mode: AUTO
+  lang: any
+  handler: ref_caps_surnames
+- id: "15-initials"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Initials before surname"
+  text: "Vancouver style (style sheet): 'P. Agamuthu, S. Babel'."
+  mode: CONFIRM
+  lang: any
+  handler: ref_surname_first
+- id: "15-bare"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Authors without initials (query)"
+  text: "Author initials are required in the reference list."
+  mode: FLAG
+  lang: any
+  handler: ref_bare_surnames
+- id: "15-doi"
+  group: "15 References & citations"
+  act: "15.2.9"
+  title: "DOI as https://doi.org/"
+  text: "Change 'doi:' to 'https://doi.org/' (style sheet)."
+  mode: AUTO
+  lang: any
+  handler: ref_doi
+- id: "15.1.13"
+  group: "15 References & citations"
+  act: "15.1.13"
+  title: "Journal titles abbreviated consistently"
+  text: "Journal titles may be abbreviated if that is the author preference but no mixture of abbreviated and unabbreviated titles is permissible within a chapter."
+  mode: AUTO
+  lang: any
+  handler: ref_journal_abbrev
+- id: "15-dupjournal"
+  group: "15 References & citations"
+  act: "15.1.13"
+  title: "Duplicated journal title"
+  text: "Remove a journal title given twice (full and abbreviated)."
+  mode: AUTO
+  lang: any
+  handler: ref_duplicate_journal
+- id: "15-spacing"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Space after commas in references"
+  text: "Vancouver punctuation: comma followed by a space."
+  mode: AUTO
+  lang: any
+  handler: ref_spacing
+- id: "15-book"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Book references: title, year, publisher"
+  text: "Book (style sheet): 'M. Paunovic, M. Schlesinger, Fundamentals of Electrochemical Deposition, second edition, 2006, John Wiley & Sons, Inc.'"
+  mode: CONFIRM
+  lang: any
+  handler: ref_book_order
+- id: "15-punct"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Reference punctuation (journal, year, volume)"
+  text: "Vancouver order and punctuation: Journal, year, volume, pages (style sheet examples)."
+  mode: AUTO
+  lang: any
+  handler: ref_punctuation
+- id: "15-period"
+  group: "15 References & citations"
+  act: "15.3"
+  title: "Reference ends with a period"
+  text: "Each reference ends with a period (style sheet examples)."
+  mode: AUTO
+  lang: any
+  handler: ref_end_period
+- id: "15.2.8"
+  group: "15 References & citations"
+  act: "15.2.8 / 15.2.15"
+  title: "In press / preprint / personal communication (query)"
+  text: "Raise an author query if a work is described as submitted, in press, forthcoming or in preparation; only 'accepted for publication' is permitted. Personal communications are cited only in the text."
+  mode: FLAG
+  lang: any
+  handler: ref_unpublished
+- id: "15-incomplete"
+  group: "15 References & citations"
+  act: "15"
+  title: "Incomplete references (query)"
+  text: "Checklist 27: edit the references per the style specified; query missing details."
+  mode: FLAG
+  lang: any
+  handler: ref_incomplete
+- id: "15-dup"
+  group: "15 References & citations"
+  act: "15"
+  title: "Duplicate references (query)"
+  text: "Checklist 23: match all text citations to the references and resolve/query any mismatches."
+  mode: FLAG
+  lang: any
+  handler: ref_duplicates
+- id: "15.2.9"
+  group: "15 References & citations"
+  act: "15.2.9"
+  title: "Web references need an accessed date (query)"
+  text: "Including the accessed date is preferred and should be raised as an author query if it is missing."
+  mode: FLAG
+  lang: any
+  handler: ref_web_accessed
+- id: "15.2.9f"
+  group: "15 References & citations"
+  act: "15.2.9f"
+  title: "Drop http:// from domain-only URLs"
+  text: "Drop the 'http://' from a web address where the URL points to a domain, e.g. www.wiley.com."
+  mode: AUTO
+  lang: any
+  handler: url_domain
+- id: "CIT-format"
+  group: "15 References & citations"
+  act: "JS"
+  title: "Citations in square brackets: [1,2]; [3–5]"
+  text: "Standardize all in-text citations to square brackets (JS Global Notes). Citations: [1]; [2–10] (style sheet)."
+  mode: AUTO
+  lang: any
+  handler: citation_format
+- id: "CIT-check"
+  group: "15 References & citations"
+  act: "–"
+  title: "Citation ↔ reference list cross-check (query)"
+  text: "Checklist 23: all text citations match the references at the end of the chapter, and vice versa; cited in numerical order."
+  mode: FLAG
+  lang: any
+  handler: citation_crosscheck
+- id: "CIT-etal"
+  group: "15 References & citations"
+  act: "–"
+  title: "“Author et al. [n]” matches ref. n (query)"
+  text: "An author named in the text must match the first author of the cited reference."
+  mode: FLAG
+  lang: any
+  handler: et_al_mismatch
+
+# ---------------------------------------------------------------- Chapter opener (style sheet)
+- id: "OP-authors"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "Author line: no “and” before last author"
+  text: "Author names: no 'and' before the last author. Retain the corresponding author symbol (*)."
+  mode: AUTO
+  lang: any
+  handler: author_line
+- id: "OP-sup"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "Affiliation markers a,b → 1,2"
+  text: "Affiliation markers as superscript numbers; corresponding-author asterisk after them."
+  mode: AUTO
+  lang: any
+  handler: author_superscripts
+- id: "OP-affil"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "Affiliations: no postal code/street, no end period"
+  text: "Delete street details and postal code. No end period. Include state details only for the US, Canada and Australia."
+  mode: AUTO
+  lang: any
+  handler: affiliations
+- id: "OP-corr"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "“E-mail:” → “Corresponding author:”"
+  text: "*Corresponding author: e-mail addresses (style sheet example)."
+  mode: AUTO
+  lang: any
+  handler: corresponding
+- id: "OP-kwd"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "Keywords: capital initial, semicolons, no end period"
+  text: "Keywords: sentence case with the first letter uppercase and without an end period. Use a semicolon separator."
+  mode: AUTO
+  lang: any
+  handler: keywords
+
+# ---------------------------------------------------------------- German language
+- id: "1.10a"
+  group: "German language (DE titles)"
+  act: "1.10a"
+  title: "German quotation marks „…“"
+  text: "Use double German quotation marks „…“; single for nested quotations."
+  mode: AUTO
+  lang: de
+  handler: de_quotes
+- id: "1.24a"
+  group: "German language (DE titles)"
+  act: "1.24a"
+  title: "Thin space in abbreviations (z. B., d. h.)"
+  text: "Use a thin space after the period within abbreviations: e. V., u. U., z. B., d. h., u. a."
+  mode: AUTO
+  lang: de
+  handler: de_abbrev_thin
+- id: "2.1a"
+  group: "German language (DE titles)"
+  act: "2.1a / 2.1b"
+  title: "Decades (1980er-Jahre); no apostrophe (Gaußsches)"
+  text: "1980er-Jahre; no apostrophes in eponym adjectives (Gaußsches Gesetz)."
+  mode: AUTO
+  lang: de
+  handler: de_decades
+- id: "2.24a"
+  group: "German language (DE titles)"
+  act: "2.24a"
+  title: "Decimal comma"
+  text: "Use the decimal comma instead of the decimal point in German-language content."
+  mode: CONFIRM
+  lang: de
+  handler: de_decimal_comma
+- id: "2.27a"
+  group: "German language (DE titles)"
+  act: "2.27a"
+  title: "Thin space before %"
+  text: "The percent sign is always set with a thin space after the number, also in ranges."
+  mode: AUTO
+  lang: de
+  handler: de_percent
+- id: "2.17a"
+  group: "German language (DE titles)"
+  act: "2.17a"
+  title: "“bis” for ranges in text"
+  text: "Use en dash for ranges only within tables; use 'bis' within text, don't repeat the unit."
+  mode: CONFIRM
+  lang: de
+  handler: de_ranges_bis
+- id: "2.33"
+  group: "German language (DE titles)"
+  act: "2.33"
+  title: "Postal codes without separator"
+  text: "Germany – 5 digits without space or separator: 69469 Weinheim."
+  mode: CONFIRM
+  lang: de
+  handler: de_postal_codes
+- id: "3.14a"
+  group: "German language (DE titles)"
+  act: "3.13a / 3.14a"
+  title: "Parenthetic en rule with fixed spaces; hyphenated name compounds"
+  text: "Use a fixed space on either side of the en rule; hyphens in German name compounds (Michaelis-Menten-Kinetik)."
+  mode: CONFIRM
+  lang: de
+  handler: de_dashes
+- id: "5.1a"
+  group: "German language (DE titles)"
+  act: "5.1a"
+  title: "Parts numbered with Roman numerals"
+  text: "Book parts ('Teile') are, by default, numbered using Roman numerals."
+  mode: AUTO
+  lang: de
+  handler: de_parts_roman
+- id: "8.3a"
+  group: "German language (DE titles)"
+  act: "8.3a / 9.3a"
+  title: "Abb./Tab. in captions"
+  text: "In figure captions 'Abbildung' is abbreviated as Abb.; in table captions 'Tabelle' as Tab."
+  mode: AUTO
+  lang: de
+  handler: de_labels
+- id: "8.11a"
+  group: "German language (DE titles)"
+  act: "8.11a / 9.19a / 14.2.10"
+  title: "Abb./Tab./Gl. in text, full word at sentence start"
+  text: "In running text, references to figures/tables/equations are abbreviated except at the beginning of a sentence."
+  mode: AUTO
+  lang: de
+  handler: de_xrefs
+- id: "14.8"
+  group: "German language (DE titles)"
+  act: "14.8.2–14.8.6"
+  title: "German engineering terminology"
+  text: "Terminology list (Finite-Elemente-Methode, Monte-Carlo-Simulation, VDI-Richtlinie, Teilsicherheitsbeiwerte …)."
+  mode: AUTO
+  lang: de
+  handler: de_terms
+- id: "15.2.13a"
+  group: "German language (DE titles)"
+  act: "15.2.13a"
+  title: "DIN standards: fixed space, no separators"
+  text: "Fixed space (no thin space) between DIN and following numbers or letters; no spacing or separator within numbers."
+  mode: AUTO
+  lang: any
+  handler: din_spacing
+
+# ---------------------------------------------------------------- AI assist (Gemini). Review-only, off by default.
+- id: "AI-COLON"
+  group: "AI assist (Gemini)"
+  act: "1.16"
+  title: "Lowercase after a colon (AI)"
+  text: "Lowercase the first word after a colon unless it is a proper noun, introduces a question, or introduces more than one sentence. Gemini judges proper nouns and sentence structure, so it works without a word list."
+  mode: CONFIRM
+  lang: en
+  handler: ai_review
+  ai: true
+  default: false
+- id: "AI-TITLES"
+  group: "AI assist (Gemini)"
+  act: "4.1"
+  title: "Italic titles of books, journals, films, ships (AI)"
+  text: "Italicize titles of publications, films, games, ships. Gemini recognises titles in running text that are not italic yet; you confirm each one."
+  mode: CONFIRM
+  lang: any
+  handler: ai_review
+  ai: true
+  default: false
+- id: "AI-NUMSTART"
+  group: "AI assist (Gemini)"
+  act: "2.14"
+  title: "Reword sentences that start with a numeral (AI)"
+  text: "Never begin a sentence with a numeral; spell it out or reword. Gemini proposes a reworded opening for you to accept or edit."
+  mode: CONFIRM
+  lang: en
+  handler: ai_review
+  ai: true
+  default: false
+- id: "AI-INCL"
+  group: "AI assist (Gemini)"
+  act: "0.7"
+  title: "Inclusive language in context (AI)"
+  text: "Apply the Global Inclusive Language Guidelines. Gemini reads each sentence in context, replaces the wording with a neutral alternative that fits (tracked) and adds a query asking the author to confirm."
+  mode: FLAG
+  lang: any
+  handler: ai_review
+  ai: true
+  default: false
+- id: "AI-GENE"
+  group: "AI assist (Gemini)"
+  act: "14.5.25"
+  title: "Gene (italic) vs protein (roman) (AI)"
+  text: "Gene symbols are italic and protein names roman. Gemini spots likely mix-ups and drafts a query, since the author must confirm."
+  mode: FLAG
+  lang: any
+  handler: ai_review
+  ai: true
+  default: false
+- id: "AI-GRAMMAR"
+  group: "AI assist (Gemini)"
+  act: "–"
+  title: "Grammar slips and typos (AI)"
+  text: "Subject–verb agreement, articles, word forms, doubled or missing words and obvious misspellings (including misspelled place names). Corrected directly, not queried. Minimal corrections only: no rewording for style, and technical terms, numbers and people's names are left alone."
+  mode: CONFIRM
+  lang: any
+  handler: ai_review
+  ai: true
+  default: false
+- id: "AI-PARALLEL"
+  group: "AI assist (Gemini)"
+  act: "–"
+  title: "Faulty parallel structure in lists (AI)"
+  text: "Items of a series or list that don't share the same grammatical form are rewritten so the sentence reads clearly (edit, not a query). Only the items that break the pattern are changed."
+  mode: CONFIRM
+  lang: en
+  handler: ai_review
+  ai: true
+  default: false

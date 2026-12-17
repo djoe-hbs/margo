@@ -1,0 +1,4 @@
+pywebview>=5
+pywin32>=306
+PyYAML>=6
+pytest

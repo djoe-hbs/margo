@@ -1,0 +1,104 @@
+# Title profile: 26-2499 Saji, Electrochemical Recycling and Upcycling of Waste
+# Sources: 26_2499_Saji_stylesheet.docx, 26_2499_Saji_JS_CE.docx, Project Brief.xlsx
+name: "26-2499 Saji – Electrochemical Recycling and Upcycling of Waste"
+author: "CE"            # revision/comment author shown in Word
+language: en                  # en | de (de enables the German-language ACT rules)
+spelling: US                  # US (Merriam-Webster) | UK (OED)
+subject: [chemistry, engineering]   # enables 14.4 chemistry, 14.1 maths, equation punctuation rules
+color: K                      # K = black and white (flag colour references)
+numeration: double
+level_of_edit: baseline
+
+numbers:
+  spell_out_below: 10         # spell out one through nine
+  thousands_separator: thin   # 12 000; 1000 (4-digit numbers closed)
+  percent_space: false        # 30%, 30–100%
+  times_in_text: spelled      # 240 minutes, 3 hours (abbreviations only in tables, ACT 9.18)
+
+quotes: double                # double quotes; single within
+latin_comma: true             # e.g., i.e.,
+inline_list: roman            # (i), (ii), (iii)
+figure_parts: letters         # (a), (b); callouts Figure 1.4a,b
+figure_label: "Figure"
+equation_callout: "Eq. ({n})"
+equation_punctuation: false   # chemistry/engineering title (ACT 14.2.5)
+headings_numbered: true
+roman_terms: ["in situ", "in vitro", "in vivo", "ex situ", "operando", "et al.", "via", "vs.", "e.g.", "i.e."]
+
+refs:
+  style: vancouver
+  and_before_last_author: false   # "A. B. Smith, C. Jones" – no "and"
+  number_separator: " "           # "1 W. Jin, ..." (tab -> space)
+  journal_titles: abbreviated     # ACT 15.1.13
+  doi_prefix: "https://doi.org/"
+  end_period: true
+
+opener:
+  author_superscripts: numeric    # a,b -> 1,2
+  corresponding_label: "Corresponding author"
+  affiliation_end_period: false
+  affiliation_states_for: [USA, "United States", Canada, Australia]
+
+keywords:
+  separator: "; "
+  capitalize: true
+  end_period: false
+
+# Paragraph style -> role overrides (auto-detected otherwise)
+styles: {}
+
+# Explicit title replacements (variant -> preferred), from the style sheet word list
+replacements:
+  "Faradaic constant": "Faraday constant"
+  "layer double hydroxides": "layered double hydroxides"
+  "floatation": "flotation"
+  "electroflottation": "electroflotation"
+
+# Title word list (stylesheet A–Z). Preferred forms; variants are derived automatically.
+wordlist:
+  - above-mentioned
+  - aluminum
+  - biodegradation
+  - bipolar
+  - boron-doped diamond
+  - codeposition
+  - continuous-flow
+  - cost-effective
+  - counterions
+  - destabilization
+  - electrocoagulation
+  - electrodeionization
+  - electrodeposition
+  - electrodialysis
+  - electrode–electrolyte
+  - electro-Fenton
+  - electroflocculation
+  - electroflotation
+  - electroforming
+  - electrooxidation
+  - electroplating
+  - electroreduction
+  - electrorefining
+  - electrowinning
+  - energy-efficient
+  - favorable
+  - lab-scale
+  - layered double hydroxides
+  - long-time
+  - low-temperature
+  - membrane-assisted
+  - metal-containing
+  - modeling
+  - monopolar
+  - nonconductive
+  - nonuniform
+  - phase-engineered
+  - real-world
+  - short-circuiting
+  - space–time
+  - summarizes
+  - temperature-dependent
+  - toward
+  - two-electrode
+  - waste-derived
+  - wastewater

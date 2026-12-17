@@ -1,0 +1,23 @@
+# Generic German-language profile (ACT "German language" rules + Duden).
+name: "Generic – German language (Duden)"
+author: "CE"
+language: de
+spelling: DE
+subject: []
+color: K
+numeration: double
+numbers: {spell_out_below: 11, thousands_separator: thin, percent_space: true, times_in_text: spelled}
+quotes: german
+latin_comma: false
+inline_list: roman
+figure_parts: letters
+figure_label: "Abb."
+equation_callout: "Gl. ({n})"
+equation_punctuation: false
+headings_numbered: true
+roman_terms: []
+refs: {style: vancouver, and_before_last_author: false, number_separator: " ", journal_titles: abbreviated, doi_prefix: "https://doi.org/", end_period: true}
+opener: {author_superscripts: numeric, corresponding_label: "Korrespondenzautor", affiliation_end_period: false, affiliation_states_for: []}
+keywords: {separator: "; ", capitalize: true, end_period: false}
+styles: {}
+wordlist: []

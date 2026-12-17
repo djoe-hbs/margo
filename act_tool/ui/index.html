@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Margo 1.0.5</title>
+<link rel="stylesheet" href="style.css?v=1.0.5">
+</head>
+<body>
+<div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<!-- ============ Top bar ============ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><span>M</span></div>
+    <div>
+      <div class="brand-title"><span id="appName">Margo</span> <span class="ver" id="appVer">v1.0.5</span></div>
+      <div class="brand-sub" id="appSub">Copyediting assistant for Word · ACT Guidelines CE v6.9.1</div>
+    </div>
+  </div>
+
+  <div class="doc-pill" id="docPill">
+    <span class="dot" id="docDot"></span>
+    <select id="doc"></select>
+    <button class="icon-btn small" id="btnDocs" data-tip="Refresh documents">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+    </button>
+  </div>
+
+  <div class="top-actions">
+    <button class="icon-btn" id="btnTheme" data-tip="Light / dark" data-tip-pos="left">
+      <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+    </button>
+    <button class="icon-btn" id="btnSettings" data-tip="Settings" data-tip-pos="left">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ Rules ============ -->
+  <section class="card rules-card">
+    <div class="card-head">
+      <div class="step">1</div>
+      <div>
+        <h2>Choose what to fix</h2>
+        <p class="muted" id="selSummary">—</p>
+      </div>
+    </div>
+
+    <div class="rules-tools">
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="filter" placeholder="Search rules…">
+      </label>
+      <div class="chips">
+        <button class="chip" id="btnDefault" data-tip="Best set for this title">Recommended</button>
+        <button class="chip" id="btnAll">All</button>
+        <button class="chip" id="btnNone">None</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i class="tag AUTO">Auto</i> fixed for you</span>
+      <span><i class="tag CONFIRM">Ask</i> you confirm</span>
+      <span><i class="tag FLAG">Query</i> note to author</span>
+    </div>
+
+    <div id="rules" class="rules"></div>
+  </section>
+
+  <!-- ============ Right column ============ -->
+  <section class="right">
+    <!-- No document -->
+    <div class="card empty-card hidden" id="noDoc">
+      <div class="empty-illus">📄</div>
+      <h2>Open your chapter in Word</h2>
+      <p class="muted">Open the .docx you want to copyedit in Microsoft Word, then press refresh.</p>
+      <button class="btn primary" id="btnDocs2">Refresh</button>
+    </div>
+
+    <!-- Run card -->
+    <div class="card run-card" id="runCard">
+      <div class="card-head">
+        <div class="step">2</div>
+        <div>
+          <h2>Apply to the document</h2>
+          <p class="muted">Every change is a tracked change you can still accept or reject in Word.</p>
+        </div>
+      </div>
+
+      <div class="segmented" id="askMode" role="radiogroup">
+        <button data-v="smart" class="on">Ask when unsure</button>
+        <button data-v="all">Ask for every change</button>
+        <button data-v="none">Don't ask</button>
+      </div>
+      <label class="switch-row">
+        <span class="switch"><input type="checkbox" id="optQueries" checked><i></i></span>
+        Add author queries as Word comments
+      </label>
+
+      <div class="run-buttons">
+        <button class="btn ghost" id="btnScan" data-tip="Count changes, edit nothing">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Preview
+        </button>
+        <button class="btn primary big" id="btnRun">
+          <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg> <span id="runLabel">Apply</span>
+        </button>
+      </div>
+
+      <div class="progress-wrap hidden" id="progressWrap">
+        <div class="progress-top">
+          <span class="spinner"></span>
+          <span id="statusText" class="status-text">Working…</span>
+          <button class="btn danger small" id="btnStop">Stop</button>
+        </div>
+        <div class="bar"><div id="barFill"></div></div>
+      </div>
+      <div class="status-line" id="statusLine"></div>
+    </div>
+
+    <!-- Review card (shown when the tool pauses) -->
+    <div class="card review-card hidden" id="review">
+      <div class="review-top">
+        <span class="tag big" id="rvMode">Ask</span>
+        <div class="review-title">
+          <div id="rvTitle">—</div>
+          <div class="muted small" id="rvMeta">—</div>
+        </div>
+        <span class="ai-chip hidden" id="rvAi" data-tip="Suggested by Gemini – please check it">✦ Gemini</span>
+        <div class="counter" id="rvCount">1 / 1</div>
+      </div>
+
+      <div class="excerpt" id="rvCtx"></div>
+
+      <div class="change" id="rvChange"></div>
+      <div class="muted small" id="rvNote"></div>
+
+      <div class="edit-box hidden" id="rvEditBox">
+        <label class="small muted">Your replacement</label>
+        <input id="rvEdit">
+      </div>
+
+      <div class="query-box" id="rvQueryBox">
+        <label class="small muted" id="rvQueryLabel">Author query</label>
+        <textarea id="rvQuery" rows="2" placeholder="Optional: add a query for the author…"></textarea>
+      </div>
+
+      <div class="review-foot">
+        <button class="link" id="rvWhy">ⓘ About this rule <span class="muted" id="rvAct"></span></button>
+      </div>
+
+      <div class="review-buttons">
+        <button class="btn primary big" id="bAccept">Accept <kbd>Enter</kbd></button>
+        <button class="btn" id="bSkip">Skip <kbd>S</kbd></button>
+        <button class="btn" id="bEdit">Edit <kbd>E</kbd></button>
+        <div class="more">
+          <button class="btn icon-only" id="bMore" data-tip="More" data-tip-pos="left">⋯</button>
+          <div class="menu hidden" id="moreMenu">
+            <button id="bAll">Accept all of this rule <kbd>A</kbd></button>
+            <button id="bSkipRule">Skip the rest of this rule</button>
+            <button id="bStop" class="danger-text">Stop the run</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity -->
+    <div class="card activity-card">
+      <div class="card-head compact">
+        <div class="step">3</div>
+        <h2>What happened</h2>
+        <div class="tabs" id="actTabs" role="tablist">
+          <button data-t="feed" class="on" role="tab">Changes</button>
+          <button data-t="console" role="tab">Console <span class="tab-badge hidden" id="conBadge"></span></button>
+        </div>
+        <button class="link" id="btnLogs">Open log files</button>
+      </div>
+      <div class="pane" id="paneFeed">
+        <div class="stats">
+          <div class="stat ok"><b id="stApplied">0</b><span>changes</span></div>
+          <div class="stat q"><b id="stQueried">0</b><span>queries</span></div>
+          <div class="stat sk"><b id="stSkipped">0</b><span>skipped</span></div>
+        </div>
+        <ul class="feed" id="feed">
+          <li class="feed-empty muted">Nothing yet. Changes will appear here as they happen.</li>
+        </ul>
+      </div>
+      <div class="pane hidden" id="paneConsole">
+        <div class="console-tools">
+          <span class="muted small" id="conCount">Empty</span>
+          <button class="btn small ghost" id="btnConCopy">Copy</button>
+          <button class="btn small" id="btnConClear">Clear console</button>
+        </div>
+        <ol class="console" id="console"></ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Settings drawer ============ -->
+<div class="scrim hidden" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Settings</h2>
+    <button class="icon-btn small" id="btnCloseDrawer">✕</button>
+  </div>
+  <label class="field">
+    <span>Title profile</span>
+    <div class="row">
+      <select id="profile"></select>
+      <button class="btn small" id="btnProfile">Edit</button>
+    </div>
+    <small class="muted" id="profileInfo"></small>
+  </label>
+  <label class="field">
+    <span>Name on tracked changes and comments</span>
+    <input id="author" placeholder="CE">
+  </label>
+  <div class="field">
+    <span>Theme</span>
+    <div class="segmented" id="themeSeg">
+      <button data-v="light">Light</button>
+      <button data-v="dark">Dark</button>
+    </div>
+  </div>
+  <div class="field ai-box" id="aiBox">
+    <div class="ai-head">
+      <span class="ai-title"><span class="spark">✦</span> AI assist · Gemini</span>
+      <span class="switch"><input type="checkbox" id="aiOn" aria-label="Use Gemini"><i></i></span>
+    </div>
+    <small class="muted">Adds the <b>AI assist</b> rules. The sentences they check are sent to Google’s Gemini API, so make sure your job allows it. Every suggestion waits for your review.</small>
+    <div class="ai-keys" id="aiKeys"></div>
+    <div class="row">
+      <input id="aiNewKey" type="password" placeholder="Paste a Gemini API key" autocomplete="off" spellcheck="false">
+      <button class="btn small" id="aiAdd">Add</button>
+    </div>
+    <div class="row ai-actions">
+      <button class="btn small" id="aiTest">Test keys</button>
+      <button class="link" id="aiGetKey">Get a free key ↗</button>
+    </div>
+    <label class="ai-model">
+      <span>Model</span>
+      <input id="aiModel" list="aiModels" spellcheck="false" autocomplete="off" placeholder="gemini-3.5-flash-lite" aria-label="Gemini model name">
+      <datalist id="aiModels"></datalist>
+    </label>
+    <small class="muted">Type any Gemini model name or pick one from the list (Test keys fills it). Keys are used top to bottom. If one is rejected or reaches its limit, Margo moves on to the next automatically. Keys are kept in the Windows Credential Manager, never in settings files.</small>
+  </div>
+  <div class="tips">
+    <b>Tips</b>
+    <ul>
+      <li>Undo a whole rule in Word with one <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+      <li>While reviewing: <kbd>Enter</kbd> accept · <kbd>S</kbd> skip (asks to confirm) · <kbd>E</kbd> edit · <kbd>A</kbd> accept all of the rule.</li>
+      <li>Click <b>i</b> next to a rule to read its guideline.</li>
+    </ul>
+  </div>
+  <div class="about muted small" id="aboutLine">Margo 1.0.5 · ACT Guidelines CE v6.9.1</div>
+</aside>
+
+<!-- ============ Rule info overlay ============ -->
+<div class="overlay hidden" id="infoOverlay" role="dialog" aria-modal="true">
+  <div class="modal" id="infoModal">
+    <div class="modal-head">
+      <div class="eyebrow" id="miEyebrow"></div>
+      <h2 id="miTitle">—</h2>
+      <div class="hl-line"></div>
+      <button class="modal-close" id="miClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <h3>What the guideline says</h3>
+        <div class="quote" id="miText"></div>
+      </div>
+      <div>
+        <h3>What the tool does</h3>
+        <div class="mode-box"><i class="tag big" id="miMode"></i><p id="miModeText"></p></div>
+      </div>
+      <div class="notice found hidden" id="miFound"></div>
+      <div class="notice warn hidden" id="miNA"></div>
+    </div>
+    <div class="modal-foot">
+      <label class="switch-row" id="miUseRow">
+        <span class="switch"><input type="checkbox" id="miUse"><i></i></span>
+        Use this rule
+      </label>
+      <button class="btn primary" id="miDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Skip confirmation ============ -->
+<div class="overlay hidden" id="skipOverlay" role="alertdialog" aria-modal="true" aria-labelledby="skTitle">
+  <div class="modal small-modal">
+    <div class="modal-head">
+      <div class="eyebrow" id="skEyebrow"></div>
+      <h2 id="skTitle">Skip this change?</h2>
+      <div class="hl-line"></div>
+    </div>
+    <div class="modal-body">
+      <div class="sk-change hidden" id="skChange"></div>
+      <p class="sk-text" id="skText"></p>
+    </div>
+    <div class="modal-foot">
+      <span class="small muted sk-keys"><kbd>Enter</kbd> skip · <kbd>Esc</kbd> go back</span>
+      <button class="btn" id="skNo">Go back</button>
+      <button class="btn primary" id="skYes">Skip</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="app.js?v=1.0.5"></script>
+</body>
+</html>

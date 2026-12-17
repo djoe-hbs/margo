@@ -1,0 +1,45 @@
+# Two-person names linked by an en rule (ACT 3.13). Write with spaces between names; multi-word surnames use "_".
+Michaelis Menten
+Butler Volmer
+Lineweaver Burk
+Langmuir Hinshelwood
+Eley Rideal
+Stern Volmer
+Debye Hückel
+Debye Huckel
+Brunauer Emmett Teller
+Hartree Fock
+Born Oppenheimer
+Franck Condon
+Marcus Hush
+Gouy Chapman
+Gouy Chapman Stern
+Mars van_Krevelen
+Kohn Sham
+Navier Stokes
+Diels Alder
+Friedel Crafts
+Fischer Tropsch
+Haber Bosch
+Hall Héroult
+Randles Sevcik
+Randles Ševčík
+Nernst Planck
+Henderson Hasselbalch
+Beer Lambert
+Clausius Clapeyron
+Gibbs Duhem
+Gibbs Helmholtz
+Stokes Einstein
+Mott Schottky
+Kubelka Munk
+Monkhorst Pack
+Perdew Burke Ernzerhof
+Koutecky Levich
+Koutecký Levich
+Robinson Smart
+Hill Langmuir
+Langmuir Freundlich
+Dubinin Radushkevich
+Redlich Peterson
+Lennard_Jones

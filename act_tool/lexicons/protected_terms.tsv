@@ -1,0 +1,6 @@
+# pattern (regex, case-insensitive)<TAB>correct form<TAB>ACT rule (all occurrences are logged)
+low stress handling(?!®)	Low Stress Handling®	14.5.34
+low[- ]stress(?! handling)	Low Stress Handling®	14.5.34
+fear[- ]free	Fear Free	14.5.34
+physical therap(?:y|ist|ists)	=	14.5.35
+physiotherap(?:y|ist|ists)	=	14.5.35

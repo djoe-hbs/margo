@@ -1,0 +1,48 @@
+# ---------------------------------------------------------------- confidential client material: never commit
+# Wiley job files, reference CE output, reviewer feedback, test copies of manuscripts
+/input/
+/output/
+/test_runs/
+/*.docx
+/*.doc
+/*.pdf
+/*.xlsx
+Screenshot*.png
+# any manuscript or job file that lands inside the tool folder by mistake
+act_tool/**/*.docx
+act_tool/**/*.doc
+act_tool/**/*.rtf
+act_tool/**/*.pdf
+act_tool/**/*.xlsx
+
+# ---------------------------------------------------------------- local runtime data
+# per-machine settings (author, prefs; Gemini keys live in Windows Credential Manager, never here)
+act_tool/settings.json
+# per-run CSV logs contain manuscript snippets
+act_tool/logs/
+margo_selftest.txt
+.env
+*.key
+
+# ---------------------------------------------------------------- build output (rebuilt by build_exe.bat)
+act_tool/build/
+act_tool/dist/
+*.spec
+
+# ---------------------------------------------------------------- Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# ---------------------------------------------------------------- editors / OS
+.vscode/
+.idea/
+.antigravity/
+Thumbs.db
+desktop.ini
+~$*
+*.swp
+.claude/settings.local.json

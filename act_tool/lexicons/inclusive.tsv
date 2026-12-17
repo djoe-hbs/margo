@@ -1,0 +1,20 @@
+# ACT 0.7 Inclusive language (extend from Global Inclusive Language Guidelines_Oct 2025)
+# Term<TAB>replacement when used as a noun<TAB>replacement before a noun (adjective use)<TAB>alternatives shown in the query
+master	basis	primary	main / primary / basis
+masters	bases	primary	main / primary
+slave	replica	secondary	secondary / replica
+slaves	replicas	secondary	secondary / replicas
+blacklist	blocklist	blocklist	blocklist / denylist
+blacklists	blocklists	blocklist	blocklists / denylists
+blacklisted	blocklisted	blocklisted	blocklisted / denied
+whitelist	allowlist	allowlist	allowlist
+whitelists	allowlists	allowlist	allowlists
+whitelisted	allowlisted	allowlisted	allowlisted
+manpower	workforce	workforce	workforce / staffing
+man-made	synthetic	synthetic	synthetic / artificial / human-made
+mankind	humankind	humankind	humankind / humanity
+chairman	chair	chair	chair / chairperson
+chairmen	chairs	chair	chairs / chairpersons
+sanity check	quick check	quick check	quick check / coherence check
+sanity checks	quick checks	quick check	quick checks / coherence checks
+handicapped	disabled	disabled	disabled / people with disabilities

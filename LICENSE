@@ -1,0 +1,38 @@
+Margo – Proprietary Software License
+
+Copyright (c) 2026 djoe-hbs. All rights reserved.
+
+This software, including its source code, rule catalogue, lexicons, profiles, user interface, documentation and
+compiled executables (together, the "Software"), is proprietary and confidential.
+
+1. Permitted use. The Software may be used only by the copyright holder and by persons the copyright holder has
+   expressly authorized in writing, and only for their internal copyediting work.
+
+2. Restrictions. Without the prior written permission of the copyright holder, you may not:
+   a) copy, reproduce or distribute the Software, in whole or in part, in source or compiled form;
+   b) modify, adapt, translate or create derivative works of the Software;
+   c) sell, sublicense, rent, lease, lend, publish or otherwise make the Software available to any third party;
+   d) reverse engineer, decompile or disassemble the compiled executables, except where applicable law
+      expressly permits it despite this restriction;
+   e) remove or alter any copyright, trademark or proprietary notice in the Software.
+
+3. Ownership. The Software is licensed, not sold. The copyright holder keeps all right, title and interest in
+   the Software and in all copies of it. No rights are granted except those expressly stated in this license.
+
+4. Third-party components. The Software includes or depends on third-party components that are licensed under
+   their own terms, as listed in THIRD_PARTY_NOTICES.md. Nothing in this license limits your rights under those
+   licenses for those components.
+
+5. Termination. This license ends automatically if you breach any of its terms. On termination you must stop
+   using the Software and destroy all copies in your possession.
+
+6. No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+   NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. The
+   Software suggests and applies editorial changes; every change must be reviewed by a qualified person, and the
+   user is responsible for the final text.
+
+7. Limitation of liability. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OF OR OTHER DEALINGS IN THE SOFTWARE, INCLUDING ANY LOSS OR CORRUPTION OF DOCUMENTS OR DATA.
+
+For permission requests, contact the copyright holder.
