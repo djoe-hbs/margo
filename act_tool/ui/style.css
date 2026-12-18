@@ -1,5 +1,5 @@
 /* =====================================================================
-   Margo 1.0.5 — "Editor's desk" design system
+   Margo 1.1.0 — "Editor's desk" design system
    ink (structure, primary actions) · highlighter (attention, marks)
    red pencil (author queries) · sage (applied changes)
 
@@ -664,3 +664,35 @@ kbd {
 .sk-change .arrow { margin: 0 8px; opacity: .6; }
 .sk-text { margin: 0; }
 .sk-keys { flex: 1; }
+
+/* ------------------------------------------------------------ validation report */
+.val-link { margin-top: 10px; align-self: flex-start; }
+.val-link:disabled { opacity: .45; cursor: default; }
+.val-modal { width: min(1000px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.val-setup, .val-busy { padding: 18px 24px; }
+.val-setup h3 { margin: 16px 0 6px; font-size: 13px; }
+.val-busy .bar { margin-top: 12px; }
+.va-author { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.val-results { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 14px 24px 0; }
+.va-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.va-chip { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.va-chip.on { border-color: currentColor; font-weight: 700; }
+.va-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; min-height: 0; height: 430px; }
+.va-list { list-style: none; margin: 0; padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.va-list li { display: flex; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+.va-list li > span { min-width: 0; overflow-wrap: anywhere; }
+.va-list li.on { background: color-mix(in srgb, currentColor 9%, transparent); }
+.va-list li.out { opacity: .45; text-decoration: line-through; }
+.va-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: #c9930a; }
+.va-dot.Correct { background: #2e8b57; } .va-dot.Missed, .va-dot.Wrong { background: #c0392b; }
+.va-detail { overflow: auto; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.va-detail p { margin: 0; }
+.va-detail select { max-width: 100%; margin-left: 6px; }
+.va-change { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.va-change del, .va-snip del { color: #c0392b; } .va-change ins, .va-snip ins { color: #2e8b57; }
+[data-theme="dark"] .val-results del { color: #ff9c8f; } [data-theme="dark"] .val-results ins { color: #7fd8a4; }
+.va-fmt { text-decoration: underline dotted; text-underline-offset: 3px; }
+.va-reason { font-weight: 600; }
+.va-decide { display: flex; gap: 8px; flex-wrap: wrap; }
+.val-modal .modal-foot > span { flex: 1; }
+@media (max-width: 760px) { .va-split { grid-template-columns: 1fr; height: auto; } .va-list { max-height: 260px; } }

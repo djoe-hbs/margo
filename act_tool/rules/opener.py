@@ -56,9 +56,15 @@ def affiliations(ctx, rule):
         if not ctx.p("opener.affiliation_end_period", False) and t.endswith("."):
             hits.append(mk(rule, p, len(t) - 1, len(t), "", note="no end period in affiliations"))
         country = t.rstrip(".").split(",")[-1].strip().lower()
+        # alphanumeric or split postal code after the city: "Sampletown 012-3456, Japan"
+        pc = re.search(r"\s\d{3,5}[-–]\d{3,4}(?=,\s*[A-Z][\w ]+\.?$)", t)
+        if pc:
+            hits.append(mk(rule, p, pc.start(), pc.end(), "", mode=CONFIRM, note="delete postal code"))
         # postal code (and state outside US/Canada/Australia)
         m = re.search(r"(\s?[-–]\s?\d{4,6}|,\s*\d{4,6})((?:,\s*[A-Z][a-z]+(?:\s[A-Z][a-z]+)?)?)(?=,\s*[A-Z][\w ]+\.?$)", t)
-        if m and country not in states_for:
+        if pc:
+            pass
+        elif m and country not in states_for:
             hits.append(mk(rule, p, m.start(), m.end(), "", mode=CONFIRM,
                            note="delete postal code (and state outside US/Canada/Australia)"))
         elif m:

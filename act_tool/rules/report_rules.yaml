@@ -1,0 +1,814 @@
+# Rulebook of the validation report: the tabs and rows of the title's style-rule sheet, linked to Margo rules.
+#   rules: which Margo rules check this row. A condition (role, old, new, query, fmt) narrows a rule to one row;
+#          rows with conditions are tried before rows without.
+#   see:   the same point is reported in another tab, so that a finding is listed only once.
+#   no rules and no see: Margo cannot check this row; it has to be checked by hand.
+#   extra: row that is not in the original sheet.
+tabs:
+- tab: Case
+  title: Capital letters
+  rows:
+  - item: Chapter title
+    what: Use bold title case. Lowercase minor words of up to four letters. Capitalize significant words of five
+      or more letters.
+    rules:
+    - rule: 7-case
+      role: chapter_title
+  - item: Heading
+    what: Number headings. Use title case without a final period. Capitalize prepositions of five or more letters.
+    rules:
+    - rule: 7-case
+    - SS-headnum
+  - item: Exception
+    what: Lowercase the word after a hyphen unless it is a proper noun.
+    rules:
+    - rule: 7-case
+      old: -[A-Z]
+  - item: Exception
+    what: Keep the same hyphen rule before a parenthetical abbreviation.
+  - item: Figure caption
+    what: Sentence case. End period.
+    rules:
+    - rule: SS-capcase
+      role: fig_caption
+    - rule: 8-caption
+      role: fig_caption
+  - item: Table title
+    what: Sentence case. End period.
+    rules:
+    - rule: SS-capcase
+      role: table_caption
+  - item: Exception
+    what: Add the missing end period.
+    rules:
+    - rule: 8-caption
+      role: table_caption
+  - item: Table column heading
+    what: Sentence case. No end period.
+    rules:
+    - SS-headcase
+    - '9.9'
+  - item: Keywords
+    what: Use sentence case for each keyword, separated by semicolons. Omit the final period.
+    see: Keywords
+  - item: After a colon
+    what: Small letter after a colon.
+    see: Colon
+  - item: Exception
+    what: Retain capitals for proper nouns, book titles and subtitles, dialogue or extracts, a series of sentences
+      and direct questions.
+  - item: Exception
+    what: In displayed lists after a colon, capitalize each item unless the first word requires lowercase. Follow
+      the author’s list style.
+  - item: Trade names
+    what: Trade names start with a capital.
+    rules:
+    - 1.9a
+  - item: Genus and species
+    what: Genus = capital. Species = small.
+    rules:
+    - SS-genus
+- tab: Italic-Roman
+  title: Italic and roman
+  rows:
+  - item: Single-letter variable
+    what: Italic.
+    rules:
+    - 14.1.1-vars
+  - item: Variable with 2+ letters
+    what: Roman.
+  - item: Exception
+    what: Two-letter variable (for example KE) is also roman.
+  - item: Lowercase Greek variable
+    what: Italicize lowercase Greek variables.
+  - item: Exception
+    what: Capital Greek letter is roman.
+    rules:
+    - 14.1.1-greek
+  - item: Chemical formula and element
+    what: Set chemical formulas and element symbols in roman. See the separate rule for locants.
+  - item: Word as sub/superscript
+    what: Roman.
+    rules:
+    - 14.1.6a
+  - item: Exception
+    what: Italicize subscripts representing a running number or a quantity.
+  - item: Units
+    what: Roman.
+  - item: in situ
+    what: Roman, two words.
+    rules:
+    - '1.46'
+    - SS-insitu
+  - item: Genus and species
+    what: Italic.
+    rules:
+    - 14.5.9
+  - item: Exception
+    what: Higher groups (Insecta, Rosaceae) are roman.
+  - item: Locant in chemical name
+    what: Italicize an element symbol used as a locant for attachment to an element other than carbon.
+    rules:
+    - 14.4.4
+  - item: Gene / protein
+    what: Italicize gene abbreviations. Set protein abbreviations in roman.
+  - item: Journal name in reference
+    what: Journal name italic. Year, volume, pages roman.
+    rules:
+    - SS-reffont
+  - item: 'Source:'
+    what: Roman.
+- tab: Figures
+  title: Figures
+  rows:
+  - item: Label
+    what: “Figure” + chapter.number. No end period.
+    rules:
+    - rule: 8-label
+      role: fig_label|fig_caption
+  - item: Callout in text
+    what: Figure + number. Panel letter small, joined to the number.
+    rules:
+    - rule: 8-callout
+      new: ^Figure
+    - rule: SS-panels
+      role: text|abstract|list
+    - 8-callout-period
+  - item: Exception
+    what: Use a singular figure label and lowercase panel letters. Use a comma for two panels or an en dash for
+      a range.
+    rules:
+    - rule: 8-parts
+      role: text|abstract|list|table_caption
+  - item: Exception
+    what: Insert a space between Figure and the number.
+    see: 'Figures: Callout in text'
+  - item: Panel letters in caption
+    what: Use lowercase panel letters in parentheses in captions.
+    rules:
+    - 8-parts
+    - SS-panels
+  - item: Cross-reference
+    what: Give the number. Not “above” or “below”.
+    rules:
+    - rule: '1.60'
+      query: figure|table
+  - item: Figure without caption
+    what: Figures may appear without captions.
+  - item: Cited in order
+    what: Every figure and table is cited, in order, and exists.
+    extra: true
+    rules:
+    - 8-crosscheck
+- tab: Space
+  title: Spaces (  = thin space)
+  rows:
+  - item: Number + unit
+    what: Thin space.
+    rules:
+    - SI-space
+  - item: Exception
+    what: Use a thin space between the numeral and the unit.
+    rules:
+    - SI-degC
+  - item: Exception
+    what: '% has no space.'
+    rules:
+    - SI-percent
+  - item: Unit + unit
+    what: Prefer negative superscripts to a solidus in compound units.
+    rules:
+    - SI-slash
+  - item: Operators (× = ±)
+    what: Thin space on both sides.
+    rules:
+    - SS-ops
+  - item: Exception
+    what: Same for = and ×.
+    rules:
+    - SI-times
+  - item: Numbers of 5+ digits
+    what: Group digits with spaces from five digits onward. Do not group four digits.
+    rules:
+    - rule: THOUS
+      new:  
+  - item: Exception
+    what: Omit commas from four-digit numbers.
+    rules:
+    - THOUS
+  - item: e.g., / i.e.,
+    what: Comma after.
+    see: Comma
+  - item: Label + number
+    what: One space.
+    see: Figures
+  - item: Reference initials
+    what: Use spaced author initials as shown in the project reference examples.
+    rules:
+    - SS-initials
+  - item: Molecule count
+    what: Thin space after the number.
+    rules:
+    - SS-count
+  - item: Extra space in formula
+    what: Set atom counts as subscripts and state symbols on the baseline.
+    rules:
+    - SS-fspace
+    - 14.4-eqsp
+  - item: Extra space
+    what: Delete double spaces and spaces before punctuation.
+    extra: true
+    rules:
+    - WS
+- tab: Dash-Hyphen
+  title: Hyphen, dashes, minus
+  rows:
+  - item: Number range
+    what: En dash.
+    rules:
+    - 2.17-range
+  - item: Exception
+    what: Use an en dash and give the percent sign only once, at the end.
+    rules:
+    - SS-range-unit
+  - item: ORCID
+    what: Retain the hyphens shown in ORCID identifiers.
+  - item: Two equal words
+    what: En dash.
+    rules:
+    - '3.12'
+    - 3.12-places
+    - '3.13'
+    - rule: 0.5a-wordlist
+      new: –
+  - item: Exception
+    what: Use an en dash between terms of equal weight.
+    see: 'Dash-Hyphen: Two equal words'
+  - item: Break in a sentence
+    what: Closed em dash.
+    rules:
+    - '3.14'
+  - item: Negative unit powers
+    what: Set negative unit powers as superscripts.
+    rules:
+    - SI-minus
+  - item: Exception
+    what: Put the full ionic charge at the upper right.
+    see: Chemical formula
+  - item: Chemical bond
+    what: Single bond ─. Double bond ═.
+    rules:
+    - SS-bond
+  - item: Compound words
+    what: Minimize hyphens in compounds. Use closed forms such as cooperative and nonlinear. Retain necessary hyphens,
+      as in semi-infinite.
+    rules:
+    - '3.2'
+    - rule: 0.5a-wordlist
+      old: '[-‐]'
+    - rule: 0.5a-wordlist
+      new: '[-‐]'
+  - item: Exception
+    what: Keep non- in compounds containing multiple hyphens.
+  - item: Inorganic compound
+    what: Two or three words. No hyphen.
+    rules:
+    - 14.4.2
+  - item: Spaces around a hyphen
+    what: No spaces around a hyphen.
+    extra: true
+    rules:
+    - HYPH-SP
+- tab: Colon
+  title: Colon
+  rows:
+  - item: Abstract
+    what: No colon.
+    rules:
+    - SS-abstract
+  - item: Corresponding author
+    what: '*Corresponding author: email'
+    see: Corresponding author
+  - item: ORCID
+    what: 'ORCID: Name: number'
+    see: Corresponding author
+  - item: Text after a colon
+    what: Small letter.
+    rules:
+    - '1.16'
+  - item: Exception
+    what: Keep capitals for proper nouns, book titles and subtitles, speech in dialogue or extracts, a series of
+      sentences and direct questions.
+  - item: List after a colon
+    what: Capitalize displayed items unless an initial must remain lowercase. Follow author usage for displayed
+      lists.
+  - item: Exception
+    what: Under ACT, omit end punctuation if all items have five words or fewer. Use periods throughout mixed short
+      and long lists.
+    rules:
+    - 11.1-3
+  - item: Exception
+    what: End the final item with a period if it completes the preceding sentence. Omit the final period in a free-standing
+      list.
+    see: 'Colon: List after a colon'
+- tab: Comma
+  title: Comma
+  rows:
+  - item: List of three or more
+    what: Comma before “and”.
+    rules:
+    - SERIAL
+    - SS-serial
+  - item: Author names
+    what: No “and” before the last author. Keep *.
+    rules:
+    - OP-authors
+  - item: Authors in references
+    what: Separate authors with commas as in the project reference examples.
+    rules:
+    - 15-and
+  - item: e.g., and i.e.,
+    what: Always a comma after.
+    rules:
+    - rule: 1.27-latin
+      new: e\.g|i\.e
+  - item: Large numbers
+    what: No comma.
+    see: Space
+  - item: Date
+    what: Use day month year in text. Retain consistent ISO dates in technical, computing or financial texts.
+    see: Numbers-Dates
+  - item: Exception
+    what: Place a comma after a weekday preceding a text date.
+    rules:
+    - SS-weekday
+  - item: Reference parts
+    what: Separate journal reference elements with commas and end with a period.
+    rules:
+    - 15-punct
+    - SS-refparts
+    - 15-spacing
+    - 15-period
+  - item: Several emails
+    what: Semicolon.
+    rules:
+    - SS-emails
+  - item: that is / namely
+    what: Comma after.
+    extra: true
+    rules:
+    - THAT-IS
+- tab: References
+  title: References
+  rows:
+  - item: Journal
+    what: Use Vancouver style at the end of each chapter. Give authors, journal, year, volume and pages or article
+      number.
+    rules:
+    - 15-num
+    - 15-caps
+    - 15-initials
+    - 15-bare
+  - item: Exception
+    what: Article number instead of pages.
+  - item: DOI format
+    what: Replace the DOI prefix with the DOI link format.
+    rules:
+    - 15-doi
+  - item: Journal name
+    what: Follow author preference for full or abbreviated journal names consistently within a chapter. Retain supplied
+      article titles in full.
+    rules:
+    - 15.1.13
+    - 15-dupjournal
+  - item: All authors
+    what: List all. No “et al.”.
+  - item: doi
+    what: Change to link.
+    see: 'References: DOI format'
+  - item: Book
+    what: Authors, Title, edition, year, publisher.
+    rules:
+    - 15-book
+  - item: Web page
+    what: Give title, URL and access date as in the project example. ACT also requests author or organization and
+      year where available.
+    rules:
+    - 15.2.9f
+  - item: Exception
+    what: 'Access date missing: ask the author.'
+    rules:
+    - 15.2.9
+  - item: In press / submitted
+    what: For submitted, in-press, forthcoming or in-preparation works, query for publication details or confirmation
+      of acceptance.
+    rules:
+    - 15.2.8
+  - item: Personal communication
+    what: In the text only. Not in the list.
+  - item: Incomplete reference
+    what: Query missing details.
+    extra: true
+    rules:
+    - 15-incomplete
+  - item: Duplicate reference
+    what: Query references listed twice.
+    extra: true
+    rules:
+    - 15-dup
+- tab: Citations
+  title: Citations in text
+  rows:
+  - item: Format
+    what: Standardize in-text citations to square brackets on the baseline, including superscript and endnote references.
+    rules:
+    - CIT-format
+  - item: Citation range
+    what: Use an en dash for a citation range.
+    rules:
+    - rule: CIT-format
+      new: –
+  - item: Author + number
+    what: Use square brackets for the reference number following an author name.
+    rules:
+    - SS-cit
+  - item: Author abbreviation
+    what: Use the form “et al.” as in ACT examples.
+    rules:
+    - 1.27-latin
+  - item: Citation and list
+    what: Every citation has a reference and every reference is cited, in order.
+    extra: true
+    rules:
+    - CIT-check
+  - item: Cited author
+    what: The author named in the text is the author of the numbered reference.
+    extra: true
+    rules:
+    - CIT-etal
+- tab: Chemical formula
+  title: Chemical formulas
+  rows:
+  - item: Atom count
+    what: Use a right subscript for the atom count.
+    rules:
+    - 14.4.1-formula
+  - item: Charge
+    what: Superscript, on the right. Use the minus sign.
+    rules:
+    - 14.4.1-charge
+  - item: Exception
+    what: Set the complete negative charge as a right superscript.
+    see: 'Chemical formula: Charge'
+  - item: Hydrate dot
+    what: Use a centered dot for additional compounds.
+    rules:
+    - 14.4.1-dot
+  - item: State
+    what: Keep state symbols on the baseline in equations.
+    rules:
+    - 14.4.9a
+  - item: Oxidation state
+    what: Close up the oxidation state in parentheses.
+    rules:
+    - 14.4.1-ox
+  - item: Isotope
+    what: Put the mass number at the upper left.
+  - item: Bond
+    what: ─ single. ═ double.
+    see: Dash-Hyphen
+  - item: Prime
+    what: Use ′ (prime), not an apostrophe.
+    rules:
+    - 14.4-prime
+  - item: Polymer
+    what: Close poly up to a simple monomer name. Use parentheses for complex names.
+    rules:
+    - 14.4.6a
+  - item: Methyl
+    what: Use CH₃ for methyl.
+    rules:
+    - 14.4.14
+  - item: Percent of a compound
+    what: Specify the measurement basis. The example applies when weight per volume is intended.
+    rules:
+    - SS-percent
+  - item: Name after a symbol
+    what: Spell out the name after the first occurrence of a chemical symbol in each chapter.
+  - item: Roman type
+    what: Formulas are never italic. See Italic-Roman.
+  - item: Concentration
+    what: 'Thin space, no hyphen: 1.5 M HCl.'
+    extra: true
+    rules:
+    - 14.4.7a
+  - item: Delta
+    what: Use the capital Greek letter Δ.
+    extra: true
+    rules:
+    - 14.4.9b
+- tab: Affiliations
+  title: Affiliations
+  rows:
+  - item: Numbers
+    what: Use superscript affiliation numbers as illustrated. Retain the corresponding author’s asterisk.
+    rules:
+    - OP-sup
+  - item: Address
+    what: Delete street and postal code. No end period.
+    rules:
+    - OP-affil
+    - SS-street
+  - item: Exception
+    what: Delete the postal code even when it follows the city.
+    see: 'Affiliations: Address'
+  - item: Exception
+    what: Remove street details and postal codes. Retain department and institution details as shown in the sample.
+    see: 'Affiliations: Address'
+  - item: State
+    what: Only for US, Canada, Australia.
+    rules:
+    - SS-state
+  - item: Exception
+    what: These keep the state.
+- tab: Corresponding author
+  title: Corresponding author and ORCID
+  rows:
+  - item: Corresponding author
+    what: Use the corresponding author label and email format shown in the stylesheet.
+    rules:
+    - OP-corr
+  - item: Exception
+    what: 'Several emails: semicolon.'
+    see: Comma
+  - item: ORCID
+    what: Retain ORCID details. Show each name and identifier as in the project example.
+    rules:
+    - SS-orcid
+  - item: Multiple ORCIDs
+    what: Separate named ORCID entries with a semicolon as illustrated.
+    see: 'Corresponding author: ORCID'
+  - item: Asterisk
+    what: Keep * on the author name.
+- tab: Keywords
+  title: Keywords
+  rows:
+  - item: Separator
+    what: Semicolon.
+    rules:
+    - rule: OP-kwd
+      new: ;
+  - item: Letters
+    what: Begin each keyword with a capital and use sentence case.
+    rules:
+    - OP-kwd
+  - item: Exception
+    what: Acronyms and formulas keep their form.
+  - item: End
+    what: No period.
+    rules:
+    - rule: OP-kwd
+      new: ^$
+  - item: Full example
+    what: Use sentence case and semicolons without a final period.
+- tab: Tables
+  title: Tables
+  rows:
+  - item: Label
+    what: “Table” + chapter.number. No end period.
+    rules:
+    - rule: 8-label
+  - item: Title
+    what: Sentence case. End period.
+    see: Case
+  - item: Column heading
+    what: Sentence case. No period.
+    see: Case
+  - item: Body text
+    what: Use sentence case in the table body.
+    rules:
+    - SS-cellcase
+    - 9.9a
+  - item: Callout
+    what: Use Table followed by the chapter and table numbers.
+    rules:
+    - rule: 8-callout
+      new: ^Table
+  - item: Units
+    what: Use superscript negative powers in compound units.
+    see: Dash-Hyphen
+  - item: Time in tables
+    what: When abbreviating time in tables, use s, min, h, d, wk, mo or yr without a plural s.
+    rules:
+    - SS-tabtime
+    - '9.18'
+  - item: Exception
+    what: In running text spell the time out.
+    see: Numbers-Dates
+  - item: Equation in a table
+    what: Keep state symbols on the baseline in chemical equations.
+  - item: Repeated unit
+    what: Give a unit once in the column heading.
+    extra: true
+    rules:
+    - '9.8'
+- tab: Equations
+  title: Equations
+  rows:
+  - item: Number
+    what: Follow the displayed equation examples. Number equations cited in the text. Other equations may remain
+      unnumbered.
+  - item: Callout
+    what: Eq. (16.1)
+    rules:
+    - 14.2-callout
+  - item: Exception
+    what: 'Already inside brackets: leave it.'
+  - item: Variables and symbols
+    what: Single letter italic. 2+ letters roman. Formulas roman. See Italic-Roman.
+  - item: Chemistry equation
+    what: Do not punctuate displayed equations as text in chemistry, telecommunications or engineering titles.
+    rules:
+    - 14.2.5
+    - SS-eqend
+  - item: Exception
+    what: In mathematics and statistics titles, punctuate equations like text.
+  - item: Fractions in display
+    what: Stacked. No solidus (/).
+  - item: Brackets
+    what: 'Order: ( ) inside [ ] inside { }.'
+  - item: Operators
+    what: Thin space both sides.
+    see: Space
+  - item: Text after an equation
+    what: Lowercase “where” after a displayed equation.
+    extra: true
+    rules:
+    - 14.2-where
+- tab: Numbers-Dates
+  title: Numbers and dates
+  rows:
+  - item: One to nine
+    what: Spell out.
+    rules:
+    - 2.15-spell
+  - item: Millions
+    what: Use million / billion.
+    rules:
+    - SS-million
+  - item: -fold
+    what: 'One word. With a figure: hyphen.'
+    rules:
+    - FOLD
+  - item: Exception
+    what: With a figure.
+  - item: Times
+    what: Figure + times.
+    rules:
+    - SS-times
+  - item: Percent
+    what: '% symbol, no space.'
+    see: Space
+  - item: Large numbers
+    what: Use a space for digit grouping from five digits onward. Do not group four digits.
+    see: Space
+  - item: Time in text
+    what: Spell out.
+    rules:
+    - TIME-text
+  - item: Exception
+    what: When abbreviating time in tables, use h for hours and min for minutes.
+  - item: Century
+    what: Spell out.
+    rules:
+    - SS-century
+  - item: Decades
+    what: No apostrophe.
+    rules:
+    - SS-decade
+  - item: Unit
+    what: Thin space.
+    see: Space
+  - item: Range
+    what: En dash. Unit once.
+    see: Dash-Hyphen
+  - item: Date
+    what: Use day month year without internal punctuation. Retain consistent ISO dates in technical, computing or
+      financial texts.
+    rules:
+    - '2.32'
+  - item: Exception
+    what: Web “accessed” date in references.
+  - item: Unit + verb
+    what: Unit abbreviation takes “is”.
+    rules:
+    - '2.12'
+  - item: Number at sentence start
+    what: Spell out a number at the start of a sentence. Reword if the number is awkwardly large.
+    rules:
+    - '2.14'
+- tab: Other rules
+  title: Other rules
+  rows:
+  - item: Spelling
+    what: US spelling.
+    rules:
+    - '0.4'
+  - item: Exception
+    what: Follow US spelling and Merriam-Webster.
+  - item: Project spelling
+    what: Use the spelling shown in the project notes.
+    rules:
+    - 0.5a-wordlist
+  - item: Quotes
+    what: Double, curly. Single inside double.
+    rules:
+    - 1.10-quotes
+    - 1.10-double
+    - 1.10-punct
+  - item: Brackets inside brackets
+    what: Use [ ] inside ( ).
+    rules:
+    - SS-brackets
+  - item: Cross-reference
+    what: Give numbered cross-references where possible. Above and below are acceptable for unnumbered sections.
+    rules:
+    - '1.60'
+  - item: Title page
+    what: “Edited by”.
+  - item: Inclusive language
+    what: Follow the inclusive-language guideline.
+    rules:
+    - '0.7'
+  - item: Inline list
+    what: Use (i), (ii), (iii).
+    extra: true
+    rules:
+    - '11.5'
+  - item: Repeated word
+    what: Delete the repeated word.
+    extra: true
+    rules:
+    - REP-W
+  - item: Protected terms
+    what: Use the registered form.
+    extra: true
+    rules:
+    - 14.5.34
+  - item: Language edit
+    what: Edit with no matching style rule.
+    extra: true
+- tab: Queries
+  title: When to change, when to query
+  rows:
+  - item: Spelling mistake
+    what: Ensure spelling accuracy. Use US spelling and Merriam-Webster.
+  - item: Page references
+    what: Query page-number cross-references. Replace them with section references or reword as appropriate.
+    rules:
+    - rule: '1.60'
+      query: page
+  - item: Missing bracket
+    what: Query a missing closing bracket in an equation.
+    rules:
+    - 14.2.8
+  - item: Abbreviation
+    what: Query an abbreviation that is not expanded at first use.
+    extra: true
+    rules:
+    - ABBR
+  - item: Repeated passage
+    what: Query repeated sentences.
+    extra: true
+    rules:
+    - REP-S
+  - item: Quotation source
+    what: Query a quotation without a source.
+    extra: true
+    rules:
+    - QUOTE-SRC
+  - item: Color reference
+    what: Query color references in a black-and-white book.
+    extra: true
+    rules:
+    - COLOR-K
+  - item: Heading structure
+    what: Query lone subsections and numbering gaps.
+    extra: true
+    rules:
+    - 7-structure
+  - item: Author query
+    what: Query added by the copyeditor.
+    extra: true
+- tab: updated instruction
+  title: Updated instructions
+  rows:
+  - item: Bold
+    what: remove bold
+    rules:
+    - rule: 8-callout
+      fmt: bold
+  - item: abbreviations
+    what: Lowercase the words of an expanded abbreviation.
+    rules:
+    - SS-abbrcase

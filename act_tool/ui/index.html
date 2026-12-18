@@ -2,8 +2,8 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<title>Margo 1.0.5</title>
-<link rel="stylesheet" href="style.css?v=1.0.5">
+<title>Margo 1.1.0</title>
+<link rel="stylesheet" href="style.css?v=1.1.0">
 </head>
 <body>
 <div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -13,7 +13,7 @@
   <div class="brand">
     <div class="logo"><span>M</span></div>
     <div>
-      <div class="brand-title"><span id="appName">Margo</span> <span class="ver" id="appVer">v1.0.5</span></div>
+      <div class="brand-title"><span id="appName">Margo</span> <span class="ver" id="appVer">v1.1.0</span></div>
       <div class="brand-sub" id="appSub">Copyediting assistant for Word · ACT Guidelines CE v6.9.1</div>
     </div>
   </div>
@@ -107,6 +107,7 @@
           <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg> <span id="runLabel">Apply</span>
         </button>
       </div>
+      <button class="link val-link" id="btnValidate">Validate a finished copyedit and export an Excel report…</button>
 
       <div class="progress-wrap hidden" id="progressWrap">
         <div class="progress-top">
@@ -254,7 +255,7 @@
       <li>Click <b>i</b> next to a rule to read its guideline.</li>
     </ul>
   </div>
-  <div class="about muted small" id="aboutLine">Margo 1.0.5 · ACT Guidelines CE v6.9.1</div>
+  <div class="about muted small" id="aboutLine">Margo 1.1.0 · ACT Guidelines CE v6.9.1</div>
 </aside>
 
 <!-- ============ Rule info overlay ============ -->
@@ -308,7 +309,41 @@
   </div>
 </div>
 
+<!-- ============ Validation report ============ -->
+<div class="overlay hidden" id="valOverlay" role="dialog" aria-modal="true" aria-labelledby="vaTitle">
+  <div class="modal val-modal">
+    <div class="modal-head">
+      <div class="eyebrow"><span class="pill">Validation report</span><span id="vaDoc"></span></div>
+      <h2 id="vaTitle">Check a finished copyedit</h2>
+      <button class="modal-close" id="vaClose" aria-label="Close">✕</button>
+    </div>
+    <div class="val-setup" id="vaSetup">
+      <p>Margo compares the text before and after the copyedit with the style rules. It only reads; the document isn't changed.</p>
+      <h3>Whose tracked changes are the copyedit?</h3>
+      <div id="vaAuthors" class="va-authors"></div>
+      <h3>No tracked changes?</h3>
+      <div class="row"><button class="btn small" id="vaPick">Choose the original file…</button>
+        <span class="small muted" id="vaOrig">Compares the open document with the file it was made from.</span>
+        <button class="link hidden" id="vaOrigClear">Remove</button></div>
+    </div>
+    <div class="val-busy hidden" id="vaBusy"><span class="spinner"></span> <span id="vaMsg">Reading…</span>
+      <div class="bar"><div id="vaBar"></div></div></div>
+    <div class="val-results hidden" id="vaResults">
+      <div class="va-filters" id="vaFilters"></div>
+      <div class="va-split">
+        <ul class="va-list" id="vaList" tabindex="0" aria-label="Findings"></ul>
+        <div class="va-detail" id="vaDetail"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="small muted" id="vaHint"></span>
+      <button class="btn" id="vaBack">Cancel</button>
+      <button class="btn primary" id="vaGo">Validate</button>
+    </div>
+  </div>
+</div>
+
 <div class="toasts" id="toasts"></div>
-<script src="app.js?v=1.0.5"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

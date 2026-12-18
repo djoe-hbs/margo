@@ -290,7 +290,8 @@ def number_sentence_start(ctx, rule):
         if ABBR_BEFORE.search(p.text[:m.start()]):
             continue                  # "Fig. 2.6 shows": the full stop belongs to an abbreviation
         nxt = p.text[m.end():m.end() + 12]
-        unit_follow = re.match(r"\s?(?:" + alt + r"|%|°C)\b", nxt) or measurement_follows(p.text, m.end())
+        unit_follow = re.match(r"\s?(?:(?:" + alt + r")\b|%|°C|[×±=]|\d)", nxt) or \
+            measurement_follows(p.text, m.end()) or DATE_AFTER.match(p.text, m.end())
         if chem_context(p.text, m.start(), m.end()):
             q = ("AU: Please reword this sentence so that it does not begin with a numeral (ACT 2.14); "
                  "the number belongs to a chemical formula, so it should stay a numeral.")
@@ -367,6 +368,10 @@ def value_before(text, s):
     return bool(re.search(r"\bpH\b[^;!?]{0,110}\b(?:to|of|at|from|and|=)\s*$", text[max(0, s - 120):s]))
 
 
+DATE_AFTER = re.compile(r"(?:st|nd|rd|th)?[\s\u00a0\u2009]+(?:" + "|".join(MONTHS + [m[:3] + r"\.?" for m in MONTHS]) +
+                        r")(?![a-z])")
+
+
 def measurement_follows(text, e):
     return bool(MEASURE_RX.match(text, e))
 
@@ -397,12 +402,12 @@ def spell_out_numbers(ctx, rule):
         if n == 0 or n >= below:
             continue
         before = p.text[:m.start()]
-        if _in_formula(p.text, m.start()):
+        if _in_formula(p.text, m.start()) or DATE_AFTER.match(p.text, m.end()):
             continue
         after = p.text[m.end():m.end() + 14]
         if SKIP_BEFORE.search(before):
             continue
-        if re.match(r"[\s  ]*(?:(?:" + alt + r")\b|%|°|times\b|×|x\b|to\s+\d|and\s+\d|or\s+\d|[–-]\s?\d)", after):
+        if re.match(r"[\s  ]*(?:(?:" + alt + r")\b|(?:h|d|s|wk|mo|yr)\b|%|°|times\b|×|x\b|to\s+\d|and\s+\d|or\s+\d|[–-]\s?\d)", after):
             continue
         if measurement_follows(p.text, m.end()) or chem_context(p.text, m.start(), m.end()) or \
                 value_before(p.text, m.start()):

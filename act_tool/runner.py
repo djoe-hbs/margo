@@ -43,6 +43,7 @@ class Runner:
         self.author = "CE"
         self._st = {"status": "idle", "message": "", "busy": False, "progress": [0, 0],
                     "pending": None, "counts": {}, "doc": None, "totals": {}, "error": None}
+        self.val = None              # validation: {"parts", "name", "findings", "tabs", "about", "words"}
         self.log: list = []
         self._changed: set = set()
         self._declined: set = set()
@@ -123,6 +124,12 @@ class Runner:
                     self._scan(job)
                 elif kind == "run":
                     self._run(job)
+                elif kind == "val_load":
+                    self._val_load()
+                elif kind == "validate":
+                    self._validate(job)
+                elif kind == "val_show":
+                    self._val_show(job["id"])
                 elif kind == "resync":
                     self._snapshot()
             except StopRun:
@@ -148,6 +155,91 @@ class Runner:
         self.bridge = WordBridge(self.doc_full)
         self._set(doc=self.bridge.name, status="attached", message=f"Attached to {self.bridge.name}")
         con.info(f"Attached to {self.bridge.name}", "Word")
+
+    # ------------------------------------------------------------ validation (reads only)
+    def _val_load(self):
+        from revisions import authors, parts_from_flat
+        self._set(status="reading", message="Reading the tracked changes…", progress=[0, 0])
+        self._ensure()
+        parts = parts_from_flat(self.bridge.flat_xml())
+        who = authors(parts)
+        with self.lock:
+            self.val = {"parts": parts, "name": self.bridge.name, "findings": None}
+            self._st["val_authors"] = [{"name": a, "count": n} for a, n in who]
+        self._set(status="val_ready", message=f"{sum(n for _a, n in who)} tracked changes by {len(who)} author(s)")
+
+    def _validate(self, job):
+        from revisions import from_revisions, from_two_files, load_parts
+        from validate import Rulebook, Validator, summary
+        if not self.val:
+            self._val_load()
+        t0, parts, prof = time.time(), self.val["parts"], self.profile or {}
+        self._set(status="validating", message="Checking the edits against the rules…", progress=[0, 0])
+
+        def progress(k, n):
+            if self._stop.is_set():
+                raise StopRun()
+            self._set(progress=[k, n])
+        original = job.get("original")
+        if original:
+            try:
+                before = load_parts(original)
+            except Exception as e:
+                raise ValueError(f"Margo can't read “{os.path.basename(original)}” as a Word .docx file ({e}).") from e
+            doc = from_two_files(before, parts, prof.get("styles"))
+            how = f"Compared with {os.path.basename(original)}"
+        else:
+            who = [a for a in job.get("authors") or []]
+            if not who:
+                raise ValueError("Choose whose changes to validate, or the original file to compare with.")
+            doc = from_revisions(parts, who, prof.get("styles"))
+            how = "Tracked changes by " + ", ".join(who)
+        v = Validator(doc, prof, self.rules, self.lex, Rulebook(), progress)
+        found = v.run()
+        for e in v.errors:
+            con.error(f"Not checked – {e}", "Validate")
+        about = [("Document", self.val["name"]), ("Edits checked", how),
+                 ("Title profile", self.profile_name or "–"), ("Date", dt.datetime.now().strftime("%d %B %Y %H:%M").lstrip("0")),
+                 ("Not checked", "Styling inside Word equations; serial commas that are still missing between ordinary words."
+                  + (" Rules that failed: " + "; ".join(v.errors) if v.errors else ""))]
+        from word_bridge import norm_text
+        texts = [[norm_text(p.text) for p in doc.snaps[1].paras],
+                 [norm_text("".join(c[0] for c in p.chars)) for p in doc.paras],
+                 [norm_text(p.text) for p in doc.snaps[0].paras]]
+        with self.lock:
+            self.val.update(findings=found, tabs=v.book.tabs, about=about, texts=texts)
+        n = summary(found)
+        msg = ", ".join(f"{n.get(s, 0)} {s.lower()}" for s in ("Correct", "Missed", "Wrong", "Review"))
+        con.ok(f"Validated {self.val['name']} in {time.time() - t0:.1f} s: {msg}", "Validate")
+        self._set(status="validated", message=f"Validation finished: {msg}")
+
+    def _val_show(self, fid):
+        f = next((x for x in (self.val or {}).get("findings") or [] if x.id == fid), None)
+        if f:
+            self._ensure()
+            ok = self.bridge.show_paragraph(f.para - 1, self.val["texts"])
+            if not ok:
+                con.warn(f"Paragraph {f.para} was not found in Word – it may have been deleted or changed since the check", "Validate")
+        self._set(status="validated")
+
+    def val_update(self, ids, patch):
+        """Changes made by the user in the review window."""
+        ids = set(ids)
+        with self.lock:
+            v = self.val or {}
+            for f in v.get("findings") or []:
+                if f.id not in ids:
+                    continue
+                if patch.get("status") in ("Correct", "Missed", "Wrong", "Review"):
+                    f.status = patch["status"]
+                if "include" in patch:
+                    f.include = bool(patch["include"])
+                if patch.get("row"):
+                    ti, ri = patch["row"]
+                    t = v["tabs"][ti]
+                    f.tab, f.item, f.what = t["tab"], t["rows"][ri]["item"], t["rows"][ri]["what"]
+                f.reviewed = True
+            return [f.to_json() for f in v.get("findings") or [] if f.id in ids]
 
     def _ensure(self):
         if self.bridge is None:

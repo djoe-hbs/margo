@@ -331,6 +331,7 @@ def ref_duplicates(ctx, rule):
 
 
 # ---------------------------------------------------------------- in-text citations
+CIT_ABBR_BEFORE = re.compile(r"\b(?:al|etc|vs|cf|Refs?|refs?|Nos?|approx|ca|e\.g|i\.e)\.$")
 CIT_RX = re.compile(r"\[(\d+(?:\s*[,–\-]\s*\d+)*)\]")
 
 
@@ -376,6 +377,8 @@ def citation_format(ctx, rule):
                        note="numeric citation in square brackets (JS: standardize)"))
     # citation after the full stop: "bulk.[16]" -> "bulk [16]."
     for p, m in finditer(ctx, rule, r"(?<=[a-zÀ-ſ)])\.\s?(\[\d[\d,–\- ]*\])(?=\s|$)", roles=CIT_ROLES):
+        if CIT_ABBR_BEFORE.search(p.text[:m.start() + 1]):
+            continue            # "Baker et al. [7] reported": the period belongs to the abbreviation
         hits.append(mk(rule, p, m.start(), m.end(), " " + m.group(1) + ".", mode=CONFIRM,
                        note="citation before the period"))
     # missing period after a citation at the end of a sentence: "[48] Unlike"

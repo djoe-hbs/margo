@@ -898,6 +898,298 @@ rules:
   lang: any
   handler: keywords
 
+# ---------------------------------------------------------------- extra style-sheet checks (validation report; off for Apply)
+- id: "SS-ops"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Thin space around ± and ="
+  text: "97 ± 1%; pH = 7."
+  mode: CONFIRM
+  lang: en
+  handler: operator_spacing
+  default: false
+- id: "SS-range-unit"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Range with the unit given once"
+  text: "64–100%; 70–150 mV."
+  mode: CONFIRM
+  lang: en
+  handler: range_unit_once
+  default: false
+- id: "SS-million"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Use million / billion"
+  text: "2.01 million."
+  mode: CONFIRM
+  lang: en
+  handler: millions
+  default: false
+- id: "SS-times"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Figure + times"
+  text: "3 times."
+  mode: CONFIRM
+  lang: en
+  handler: times_figure
+  default: false
+- id: "SS-century"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Centuries spelled out"
+  text: "Twenty-first century."
+  mode: CONFIRM
+  lang: en
+  handler: centuries
+  default: false
+- id: "SS-decade"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "No apostrophe in decades"
+  text: "1960s."
+  mode: CONFIRM
+  lang: en
+  handler: decades
+  default: false
+- id: "SS-bond"
+  group: "14.4 Chemistry"
+  act: "SS"
+  title: "Chemical bonds: C─C, C═O"
+  text: "Single bond ─, double bond ═."
+  mode: CONFIRM
+  lang: en
+  handler: chem_bonds
+  default: false
+- id: "SS-insitu"
+  group: "1 Punctuation & word styles"
+  act: "SS"
+  title: "in situ as two words"
+  text: "In situ: roman, two words."
+  mode: CONFIRM
+  lang: en
+  handler: insitu_words
+  default: false
+- id: "SS-capcase"
+  group: "8–9 Figures & tables"
+  act: "SS"
+  title: "Captions in sentence case"
+  text: "Figure and table captions in sentence case."
+  mode: CONFIRM
+  lang: en
+  handler: caption_case
+  default: false
+- id: "SS-headcase"
+  group: "8–9 Figures & tables"
+  act: "SS"
+  title: "Column headings in sentence case"
+  text: "Table column headings in sentence case."
+  mode: CONFIRM
+  lang: en
+  handler: table_case
+  default: false
+- id: "SS-cellcase"
+  group: "8–9 Figures & tables"
+  act: "SS"
+  title: "Table body in sentence case"
+  text: "Table body text in sentence case."
+  mode: CONFIRM
+  lang: en
+  handler: table_case
+  default: false
+  params: {part: body}
+- id: "SS-tabtime"
+  group: "8–9 Figures & tables"
+  act: "SS"
+  title: "Thin space before time units in tables"
+  text: "5 h."
+  mode: CONFIRM
+  lang: en
+  handler: table_time_space
+  default: false
+- id: "SS-abstract"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "No colon after “Abstract”"
+  text: "Abstract heading without a colon."
+  mode: CONFIRM
+  lang: en
+  handler: abstract_colon
+  default: false
+- id: "SS-state"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "Affiliations: state only for US, Canada, Australia"
+  text: "Delete the state for other countries."
+  mode: CONFIRM
+  lang: en
+  handler: affil_state
+  default: false
+- id: "SS-street"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "Affiliations: no street details"
+  text: "Delete street details."
+  mode: CONFIRM
+  lang: en
+  handler: affil_street
+  default: false
+- id: "SS-emails"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "Semicolon between e-mail addresses"
+  text: "Several e-mails: semicolon."
+  mode: CONFIRM
+  lang: en
+  handler: emails_semicolon
+  default: false
+- id: "SS-orcid"
+  group: "Opener (style sheet)"
+  act: "SS"
+  title: "ORCID: Name: number"
+  text: "ORCID: Name: number."
+  mode: CONFIRM
+  lang: en
+  handler: orcid_format
+  default: false
+- id: "SS-initials"
+  group: "15 References & citations"
+  act: "SS"
+  title: "Space between author initials"
+  text: "A. B. Baker."
+  mode: CONFIRM
+  lang: en
+  handler: ref_initials_space
+  default: false
+- id: "SS-refparts"
+  group: "15 References & citations"
+  act: "SS"
+  title: "Commas between journal reference parts"
+  text: "Journal, year, volume, pages."
+  mode: CONFIRM
+  lang: en
+  handler: ref_volume_comma
+  default: false
+- id: "SS-brackets"
+  group: "1 Punctuation & word styles"
+  act: "SS"
+  title: "Square brackets inside parentheses"
+  text: "(see [a])."
+  mode: CONFIRM
+  lang: en
+  handler: nested_brackets
+  default: false
+- id: "SS-panels"
+  group: "8–9 Figures & tables"
+  act: "SS"
+  title: "Panel letters: Figure 1.4a–c; (a), (b)"
+  text: "Lowercase panel letters joined to the number."
+  mode: CONFIRM
+  lang: en
+  handler: figure_panels
+  default: false
+- id: "SS-cit"
+  group: "15 References & citations"
+  act: "SS"
+  title: "Author + citation number in brackets"
+  text: "Baker et al. [7] reported."
+  mode: CONFIRM
+  lang: en
+  handler: citation_brackets
+  default: false
+- id: "SS-serial"
+  group: "1 Punctuation & word styles"
+  act: "SS"
+  title: "Serial comma between symbols"
+  text: "Pt, Pd, and Au."
+  mode: CONFIRM
+  lang: en
+  handler: serial_symbols
+  default: false
+- id: "SS-genus"
+  group: "14.5 Life sciences & protected terms"
+  act: "SS"
+  title: "Genus with a capital"
+  text: "Genus capital, species lower case."
+  mode: CONFIRM
+  lang: en
+  handler: genus_capital
+  default: false
+- id: "SS-abbrcase"
+  group: "1 Punctuation & word styles"
+  act: "SS"
+  title: "Expanded abbreviations in lower case"
+  text: "Dissolved organic carbon (DOC)."
+  mode: CONFIRM
+  lang: en
+  handler: abbrev_expansion_case
+  default: false
+- id: "SS-percent"
+  group: "14.4 Chemistry"
+  act: "SS"
+  title: "Percent of a compound: basis (query)"
+  text: "10% w/v HCl."
+  mode: FLAG
+  lang: en
+  handler: percent_basis
+  default: false
+
+- id: "SS-fspace"
+  group: "14.4 Chemistry"
+  act: "SS"
+  title: "No space inside a formula (H2O)"
+  text: "No space inside a formula (H2O)"
+  mode: CONFIRM
+  lang: en
+  handler: formula_space
+  default: false
+- id: "SS-weekday"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Comma after a weekday"
+  text: "Comma after a weekday"
+  mode: CONFIRM
+  lang: en
+  handler: weekday_comma
+  default: false
+- id: "SS-count"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Thin space after a molecule count (3 KCl)"
+  text: "Thin space after a molecule count (3 KCl)"
+  mode: CONFIRM
+  lang: en
+  handler: molecule_count
+  default: false
+- id: "SS-eqend"
+  group: "14.4 Chemistry"
+  act: "SS"
+  title: "No punctuation after chemistry equations"
+  text: "No punctuation after chemistry equations"
+  mode: CONFIRM
+  lang: en
+  handler: equation_end_punct
+  default: false
+- id: "SS-headnum"
+  group: "7 Headings"
+  act: "SS"
+  title: "No period after the heading number"
+  text: "No period after the heading number"
+  mode: CONFIRM
+  lang: en
+  handler: heading_number_period
+  default: false
+- id: "SS-reffont"
+  group: "15 References & citations"
+  act: "SS"
+  title: "Journal name italic; year and volume roman"
+  text: "Journal name italic. Year, volume, pages roman."
+  mode: AUTO
+  lang: en
+  handler: ref_fonts
+  default: false
+
 # ---------------------------------------------------------------- German language
 - id: "1.10a"
   group: "German language (DE titles)"

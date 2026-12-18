@@ -11,9 +11,13 @@ act_tool/
 ├── core.py             # Hit / Para / Snapshot / Ctx data model and paragraph role detection
 ├── ai.py               # Gemini client: key fallback, retries, JSON answers
 ├── docx_snapshot.py    # reads a .docx without Word (used by simulate.py and tests)
+├── revisions.py        # text before and after the tracked changes of chosen authors
+├── validate.py         # validation: Correct / Missed / Wrong / Review findings
+├── report_xlsx.py      # writes the findings to Excel, with tracked-change pictures
 ├── simulate.py         # accuracy check against a copyedited reference file
 ├── rules/
 │   ├── act_rules.yaml  # the rule catalogue: id, ACT number, title, guideline text, mode, scope, handler
+│   ├── report_rules.yaml  # tabs and rows of the validation report, and the rules behind each row
 │   └── *.py            # rule handlers by area (text, numbers, hyphens, structure, chemistry, equations, …)
 ├── profiles/           # title profiles (style sheets as YAML)
 ├── lexicons/           # word lists: US/UK, journal abbreviations, eponyms, units, inclusive terms, …
@@ -71,7 +75,7 @@ python act_gui.py            :: attach to the document open in Word
 
 | Command | Needs Word | What it checks |
 |---|---|---|
-| `python -m pytest tests -q` | No | Rules on the ACT examples, Gemini client against a fake server, UI in headless Edge |
+| `python -m pytest tests -q` | No | Rules on the ACT examples, validation report, Gemini client against a fake server, UI in headless Edge |
 | `python tests/live_test.py` | Yes | End-to-end run on sample documents |
 | `python tests/variety_test.py [variant…]` | Yes | 18 document variants (fields, tables, notes, tracked changes by others, legacy `.doc`, RTF, protected, 1,500 paragraphs, …), checking that rejecting Margo's changes restores the original text and that a second run changes nothing |
 | `python tests/eq_live_test.py` | Yes | Equation styling and reaction checks inside Word equations |

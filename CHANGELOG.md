@@ -5,6 +5,25 @@ All notable changes to Margo are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Margo uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- **Validation report.** **Validate** checks a finished copyedit against the style rules and exports an Excel
+  workbook: one tab per rule area with Before, After and a picture of the tracked change, plus a summary and a list
+  of all findings. Each finding is Correct, Missed, Wrong or Review, and can be changed before exporting. Validating
+  never changes the document.
+- 32 style-sheet checks (IDs starting with `SS-`), for example operator spacing, bold volume numbers in references,
+  ORCID format and table heading case. They're used for validation and are off by default when applying rules.
+
+### Fixed
+- Citation format no longer moves the period of "et al." (`Baker et al. [7] reported` became
+  `Baker et al [7]. reported`). **Chapters processed with 1.0.5 or earlier should be checked for this.**
+- Spelling out numbers leaves dates (`2 October 2007`) and abbreviated hours (`5 h`) alone.
+- A number such as `12 000 ppm` at the start of a sentence is queried instead of partly spelled out.
+- Units keep their lowercase at the start of table cells and headings (`mmol h−1`).
+- Postal codes with a hyphen are removed completely from affiliations.
+- Bold callouts written as `Fig. 2.4`, or with only one part in bold, are set in roman.
+
 ## [1.0.5] - 2026-12-16
 
 ### Changed
@@ -99,6 +118,7 @@ Changes from a reviewer's feedback on a sample chapter.
   tracked changes and `AU:` queries, with Auto, Ask and Query modes, title profiles, CSV run logs and a
   standalone `Margo.exe`.
 
+[1.1.0]: #110---2026-12-18
 [1.0.5]: #105---2026-12-16
 [1.0.4]: #104---2026-12-15
 [1.0.3]: #103---2026-12-15

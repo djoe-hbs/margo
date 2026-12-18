@@ -1,4 +1,4 @@
-"""Margo 1.0.5 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
+"""Margo 1.1.0 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
 that is open right now, as tracked changes, pausing for the user's validation where needed.
 
     python act_gui.py
@@ -184,6 +184,65 @@ class Api:
         webbrowser.open("https://aistudio.google.com/apikey")
         return True
 
+    # ---------------------------------------------------------------- validation report
+    def val_load(self, doc_full):
+        self._attach_if_needed(doc_full)
+        self.runner.submit({"type": "val_load"})
+        return True
+
+    def val_pick(self):
+        """Choose the original .docx to compare with."""
+        got = webview.windows[0].create_file_dialog(webview.OPEN_DIALOG, file_types=("Word documents (*.docx)",))
+        return (got[0] if isinstance(got, (list, tuple)) else got) if got else None
+
+    def val_run(self, authors, original):
+        self.runner.submit({"type": "validate", "authors": authors or [], "original": original or None})
+        return True
+
+    def val_get(self):
+        v = self.runner.val or {}
+        return {"name": v.get("name"), "findings": [f.to_json() for f in v.get("findings") or []],
+                "tabs": [{"tab": t["tab"], "items": [r["item"] for r in t["rows"]]} for t in v.get("tabs") or []]}
+
+    def val_update(self, ids, patch):
+        return self.runner.val_update(ids or [], patch or {})
+
+    def val_show(self, fid):
+        self.runner.submit({"type": "val_show", "id": fid})
+        return True
+
+    def val_export(self):
+        v = self.runner.val or {}
+        if not v.get("findings"):
+            return {"error": "There is nothing to export yet."}
+        got = webview.windows[0].create_file_dialog(webview.FOLDER_DIALOG, directory=self.settings.get("report_folder") or "")
+        folder = (got[0] if isinstance(got, (list, tuple)) else got) if got else None
+        if not folder:
+            return {"cancelled": True}
+        return self._val_write(folder)
+
+    def _val_write(self, folder):
+        from report_xlsx import free_name, write_report
+        v = self.runner.val
+        stem = os.path.splitext(v["name"])[0]
+        try:
+            path = write_report(free_name(folder, f"{stem}_Validation_Report"), v["findings"], v["tabs"],
+                                {"document": v["name"], "about": v["about"]})
+        except Exception as e:
+            con.error(f"Report not saved: {type(e).__name__}: {e}", "Validate")
+            return {"error": f"The report could not be saved: {e}"}
+        self.settings["report_folder"] = folder
+        _save_settings(self.settings)
+        self.last_report = path
+        con.ok(f"Report saved: {path}", "Validate")
+        return {"path": path, "name": os.path.basename(path)}
+
+    def val_open(self):
+        if getattr(self, "last_report", None) and os.path.exists(self.last_report):
+            os.startfile(self.last_report)
+            return True
+        return False
+
     # ---------------------------------------------------------------- console
     def console_clear(self):
         con.clear()
@@ -299,6 +358,12 @@ class DemoApi(Api):
     def decide(self, decision):
         return True
 
+    def val_load(self, doc_full):
+        return True
+
+    def val_show(self, fid):
+        return True
+
     def ai_test(self):                # demo keys are fake: never call Google
         return self.ai_get()
 
@@ -334,6 +399,20 @@ def selftest():
             lines.append(f"generate {svc.model}: FAILED {e}")
     except Exception:
         lines.append(traceback.format_exc())
+    try:                                  # validation report: rulebook, fonts and Excel writer are bundled
+        import tempfile
+        from report_xlsx import write_report
+        from validate import Finding, Rulebook
+        tabs = Rulebook().tabs
+        row = tabs[0]["rows"][0]
+        plain = {"bold": False, "italic": False, "subscript": False, "superscript": False}
+        f = Finding(1, "Correct", tabs[0]["tab"], row["item"], row["what"], 1, "text", before=[("HELLO", plain)],
+                    after=[("Hello", plain)], track=[("H", plain, "keep"), ("ELLO", plain, "del"), ("ello", plain, "ins")])
+        with tempfile.TemporaryDirectory() as d:
+            p = write_report(os.path.join(d, "selftest.xlsx"), [f], tabs, {"document": "selftest"})
+            lines.append(f"validation report: OK, {len(tabs)} tabs, {os.path.getsize(p)} bytes")
+    except Exception:
+        lines.append("validation report: FAILED " + traceback.format_exc())
     lines.append("--- console ---")
     lines.append(con.text())
     with open(out, "w", encoding="utf-8") as f:

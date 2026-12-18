@@ -11,13 +11,14 @@ its own license. The standalone `Margo.exe` bundles the Python runtime and these
 | [pywebview](https://github.com/r0x0r/pywebview) | Application window (Edge WebView2) | BSD 3-Clause |
 | [pywin32](https://github.com/mhammond/pywin32) | Microsoft Word automation (COM), Windows Credential Manager | PSF License |
 | [PyYAML](https://github.com/yaml/pyyaml) | Rule catalogue and title profiles | MIT |
+| [openpyxl](https://openpyxl.readthedocs.io/) (with [et_xmlfile](https://foss.heptapod.net/openpyxl/et_xmlfile)) | Writing the Excel validation report | MIT |
+| [Pillow](https://python-pillow.org/) | Tracked-change pictures in the report; application icon at build time | MIT-CMU (HPND) |
 
 ## Build and test tools (not distributed)
 
 | Component | Used for | License |
 |---|---|---|
 | [PyInstaller](https://pyinstaller.org/) | Building `Margo.exe` | GPL 2.0 or later, with an exception that allows distributing programs it builds under any license, including proprietary ones |
-| [Pillow](https://python-pillow.org/) | Generating the application icon at build time | MIT-CMU (HPND) |
 | [pytest](https://pytest.org/) | Test suite | MIT |
 
 ## External services and runtimes

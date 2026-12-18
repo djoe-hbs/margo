@@ -10,8 +10,10 @@ All methods must be called from the single COM worker thread (pythoncom.CoInitia
 from __future__ import annotations
 
 import bisect
+import difflib
 import os
 import re
+import unicodedata
 from typing import Optional
 
 import pythoncom  # noqa: F401
@@ -186,6 +188,31 @@ class ParaMap:
         self.end = end
         self.text = text          # visible text without paragraph/cell mark
         self.cache = {}           # python index -> document position
+
+
+def norm_text(t):
+    """Letters and digits only; Word's math letters become plain ones."""
+    return re.sub(r"\W|_", "", unicodedata.normalize("NFKC", t or ""))
+
+
+def find_paragraph(pieces, number, versions):
+    """Index in `pieces` of paragraph `number`: the same text (the k-th copy for the k-th copy), else the most similar."""
+    for texts in versions:
+        want = texts[number]
+        if not want:
+            continue
+        same = [i for i, t in enumerate(pieces) if t == want]
+        if same:
+            return same[min(sum(1 for t in texts[:number] if t == want), len(same) - 1)]
+    best, score = None, 0.6
+    for want in {texts[number] for texts in versions if texts[number]}:
+        for i, t in enumerate(pieces):
+            if not t or min(len(t), len(want)) < 0.5 * max(len(t), len(want)):
+                continue
+            m = difflib.SequenceMatcher(None, want, t, autojunk=False)
+            if m.real_quick_ratio() > score and m.quick_ratio() > score and (q := m.ratio()) > score:
+                best, score = i, q
+    return best
 
 
 class WordBridge:
@@ -665,6 +692,33 @@ class WordBridge:
         return self.doc.Content.End - before
 
     # ------------------------------------------------------------------ edits
+    @_busy_safe
+    def flat_xml(self):
+        """The document as it is on screen (unsaved edits included), read-only."""
+        return self.doc.Content.WordOpenXML
+
+    @_busy_safe
+    def show_paragraph(self, number, versions):
+        """Select paragraph `number` (from 0) of a revision reading. `versions` holds, for each way Word may show
+        tracked text (after / all / before), the normalized text of every paragraph."""
+        for fresh in (False, True):
+            end = self.doc.Content.End
+            cached = getattr(self, "_shown", None)
+            if fresh or not cached or cached[0] != end:         # about 2.5 s for a chapter, then kept
+                cached = self._shown = (end, [norm_text(p.Range.Text) for p in self.doc.Paragraphs])
+            n = find_paragraph(cached[1], number, versions)
+            if n is None:
+                continue
+            r = self.doc.Paragraphs(n + 1).Range
+            if norm_text(r.Text) == cached[1][n]:
+                break
+        else:
+            return False
+        self.screen(True)
+        r.Select()
+        self.app.ActiveWindow.ScrollIntoView(r, True)
+        return True
+
     @_busy_safe
     def select(self, i, s, e):
         try:

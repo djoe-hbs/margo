@@ -320,3 +320,97 @@ Point 16 of the feedback (art manuscript comments) is out of scope, at the user'
   author (would have turned "Liu et al." into "Liu"), and journal abbreviations (`J. Chem.`) could be read as an
   author → both fixed. The offline reader now locks equations like live Word (c02 precision 83.9% → 90.5%).
 - Tests: `tests/test_feedback_fixes.py` (offline), `tests/eq_live_test.py` (Word equations: change, track, reject).
+
+## Validation report (Excel), like Corrected_Style_Rules_26-2499.xlsx (built 2026-12-18, released in 1.1.0)
+
+Goal: Margo checks a copyedited chapter against the title's rules and writes an Excel report in the layout of the
+manual sample.
+
+### What the sample is
+- 18 category tabs (Case, Italic-Roman, Figures, Space, Dash-Hyphen, Colon, Comma, References, Citations, Chemical
+  formula, Affiliations, Corresponding author, Keywords, Tables, Equations, Numbers-Dates, Other rules, Queries) with
+  170 rule rows, plus a hand-added tab "updated instruction" with 2 rows (remove bold in callouts; lowercase the
+  words of an expanded abbreviation).
+- Columns: Item | What to do | Before | After | Track changes. The last one is a picture of the tracked change.
+- It is a rule sheet with examples, not a list of everything found in one chapter: only 9 of its 120 plain-text
+  "Before" examples occur in the c02 input.
+
+### Measured starting point
+- Sample rows run through Margo's rules: of 120 plain-text examples, 58 give the sample's "After" (ignoring
+  sub/superscript and space type), 23 partly, 1 raises a query, 38 nothing. The examples are fragments without
+  context, so some of these misses are not real; each one is checked in a full sentence in step V1.
+- c02: 352 of the 422 text differences between input and output (83%) touch a Margo rule hit. The rest are mostly
+  grammar and content edits with no style rule behind them.
+- c02 after copyediting: 60 remaining hits (31 edits, 1 format, 28 queries). 25 of the 31 edits come from one rule
+  (14.4-eqsp), so it needs checking before its hits can be reported as missed errors.
+
+### V0. Fix first: bugs found while measuring
+- **CIT-format (AUTO, on by default, in 1.0.5)** moves the period of "et al.": `Baker et al. [7] reported` →
+  `Baker et al [7]. reported`.
+- 2.15-spell (off by default): `2 October 2007` → `two October 2007`.
+- 9.9: `mmol h−1` at the start of a table cell → `Mmol h−1`.
+- OP-affil: `Sampletown 012-3456, Japan` → `Sampletown 012, Japan` (half of the postal code stays).
+
+### V1. Rulebook
+- `rules/report_rules.yaml`: one entry per sample row: tab, order, Item, What to do, example, Margo rule ID(s), and
+  how it is checked (text, formatting, query, or by hand only).
+- Add checks for rows Margo does not cover. Confirmed in full sentences: ± and = spacing, `64%-100%`, the state in
+  non-US affiliations, `C═O` / `C─C` bonds, lowercase after a colon, serial comma. Still to confirm: ORCID format,
+  several emails, reference initials (`A.B.`), centuries, millions, "3 times", sentence case in captions and
+  column heads, bold callouts.
+- Rows that need judgement (proper nouns, gene or protein, `10% HCl` basis) are marked for review, never decided
+  silently.
+
+### V2. Read both sides of the edit
+- `revisions.py`: from one edited .docx, rebuild Before and After for the chosen author(s). Other authors' changes
+  (Tagging QC in c02) count as part of Before. Includes formatting changes (133 in c02), which the current offline
+  reader ignores, and comments.
+- If changes were already accepted, the user picks the original file and the two files are compared.
+- The open Word document is read through `WordOpenXML`, so unsaved edits count. To be proved first on a large file.
+
+### V3. Validate
+- Each finding gets one status:
+  - **Correct**: the edit gives the same result as the rule.
+  - **Missed**: the rule still finds the error in After.
+  - **Wrong**: the edit breaks a rule, or the rule gives a different result.
+  - **Review**: an edit with no matching rule, or an uncertain one.
+- A touching position alone never counts as Correct; the resulting text or formatting must match.
+- The document itself is never changed.
+
+### V4. Review, then export
+- "Validate" button next to Preview. Review findings are shown one by one: Confirm, Change category, Edit, Leave out.
+- Export still works with open Review findings; they are labelled as such.
+
+### V5. Excel writer
+- `report_xlsx.py` (openpyxl): same tabs, order, columns, widths, fonts, colours and wrapped cells as the sample.
+  Header rows frozen at A3 on every tab (the sample varies).
+- Track changes pictures drawn with Pillow: deletions red and struck, insertions red and underlined, "Formatted: …"
+  line for italic/roman/bold, real sub/superscripts.
+- Two extra tabs: **Summary** (counts per tab and status, as formulas) and **All findings** (paragraph, rule, status,
+  Before, After). The five sample columns stay as they are.
+- Saved to a folder the user chooses; never overwrites an existing report.
+- openpyxl and Pillow become part of Margo.exe: update requirements, the build script and THIRD_PARTY_NOTICES.md.
+
+### V6. Prove the accuracy
+- Every sample row with Before and After becomes a test in a full sentence: Before must be found and corrected to
+  After, and After must raise nothing.
+- c02: a hand-checked list of findings (made with the user) is the reference. Report precision and recall per tab.
+- A check whose findings are not at least 95% right on the reference goes to Review instead of Correct/Missed/Wrong.
+- Planted-error test: put known errors into a clean synthetic chapter and count how many are reported.
+- c02 alone is too little evidence; a second edited chapter is needed before quoting a general accuracy figure.
+- The report is opened in Excel and compared with the sample by eye.
+
+### Order
+V0 → V1 → V2 → V3 with V6 running from here on → V5 → V4 → build.
+
+### Result (2026-12-18)
+- V0–V5 built. c02: 476 findings (350 Correct, 19 Missed, 107 Review).
+- Edits undone: 343 of 350 reported again (274 Missed, 69 Review). Edits damaged by one character (468 cases): no
+  error called Correct.
+- Sample rows: 89 of the 120 text examples reproduced exactly, measured on the bare fragments.
+- Still open: hand-check of the c02 findings with the user, and a second edited chapter. TRUSTED and DOUBTFUL in
+  validate.py stay empty until then.
+
+### Decisions used
+1. Rows are the findings of the chapter being checked, not a fixed rule sheet.
+2. Correct edits are listed in the tabs together with the errors.

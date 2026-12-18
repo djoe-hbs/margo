@@ -210,13 +210,22 @@ def figure_callouts(ctx, rule):
     hits = []
     for p, m in finditer(ctx, rule, r"\b(Fig|FIG|fig)(s?)(\.?)\s*(?=\d)", roles=roles):
         new = label + ("s" if m.group(2) else "") + " "
-        hits.append(mk(rule, p, m.start(), m.end(), new, note="callout: Figure"))
+        h = mk(rule, p, m.start(), m.end(), new, note="callout: Figure")
+        hits.append(h)
+        if ctx.font(p.idx, m.start(), m.start() + 1).get("bold") is True:      # the new word must not stay bold
+            h.new_fmt = [(0, len(new), {"bold": False})]
+        n = re.match(r"\d+(?:\.\d+)*(?:\([^)]{1,12}\)|[a-z](?![a-z]))?", p.text[m.end():])
+        if n and ctx.font(p.idx, m.end(), m.end() + 1).get("bold") is True:
+            e = m.end() + n.end()
+            hits.append(mk(rule, p, m.end(), e, None, fmt=[(m.end(), e, {"bold": False})],
+                           note="callouts in roman, not bold"))
     for p, m in finditer(ctx, rule, r"\b(Tab)(s?)\.\s*(?=\d)", roles=roles):
         hits.append(mk(rule, p, m.start(), m.end(), "Table" + ("s" if m.group(2) else "") + " ", note="callout: Table"))
     # bold callouts -> roman
-    for p, m in finditer(ctx, rule, r"\b(?:Figures?|Tables?|Eqs?\.)\s*\(?\d+(?:\.\d+)*\)?[a-z]?(?:[,–][a-z])*", roles=roles):
-        f = ctx.font(p.idx, m.start(), m.end())
-        if f.get("bold") is True:
+    for p, m in finditer(ctx, rule, r"\b(?:Figures?|Tables?|Eqs?\.)\s*\(?\d+(?:\.\d+)*\)?[a-z]?(?:[,–][a-z])*",
+                         roles=roles + ["equation"]):
+        cut = m.start() + re.match(r"\S+", m.group()).end()          # often only the word or only the number is bold
+        if any(ctx.font(p.idx, a, b).get("bold") is True for a, b in ((m.start(), cut), (cut, m.end()))):
             hits.append(mk(rule, p, m.start(), m.end(), None, fmt=[(m.start(), m.end(), {"bold": False})],
                            note="callouts in roman, not bold"))
     return hits
@@ -329,6 +338,13 @@ def figure_table_crosscheck(ctx, rule):
 
 
 # ---------------------------------------------------------------- tables (ACT 9.8, 9.9)
+def _starts_with_unit(t, ctx):
+    """'mmol h−1', 'kg': a unit symbol keeps its lower case ("hard lower case", ACT 9.9a)."""
+    from rules.numbers import units
+    w = re.match(r"[A-Za-z]+", t)
+    return bool(w) and w.group(0) in set(units(ctx)) | {"min", "mol", "cm", "mm", "km", "nm", "kg", "mg"}
+
+
 @handler("table_headings")
 def table_headings(ctx, rule):
     hits = []
@@ -341,7 +357,8 @@ def table_headings(ctx, rule):
         if t.endswith(".") and not t.endswith(("etc.", "al.", "vs.")):
             hits.append(mk(rule, p, len(t) - 1, len(t), "", note="ACT 9.9: no period in column headings"))
         m = re.match(r"^([a-z])([a-z]+)\b", t)
-        if m and not re.match(r"^(pH|e\b|mRNA|n-|p-|o-|m-|cis|trans|in situ)", t) and m.group(0) not in ("vs",):
+        if m and not re.match(r"^(pH|e\b|mRNA|n-|p-|o-|m-|cis|trans|in situ)", t) and m.group(0) not in ("vs",) \
+                and not _starts_with_unit(t, ctx):
             hits.append(mk(rule, p, 0, 1, m.group(1).upper(), note="ACT 9.9a: column heading starts with a capital"))
         # Title Case -> sentence case
         words = re.findall(r"[A-Za-z][a-z]+", t)
@@ -385,7 +402,7 @@ def table_cell_caps(ctx, rule):
         if not p.table or p.table[1] == 1:
             continue
         m = re.match(r"^([a-z])([a-z]{3,})\b", p.text)
-        if m and not re.match(r"^(pH|mRNA|cis|trans|in situ|e\b)", p.text):
+        if m and not re.match(r"^(pH|mRNA|cis|trans|in situ|e\b)", p.text) and not _starts_with_unit(p.text, ctx):
             hits.append(mk(rule, p, 0, 1, m.group(1).upper(), mode=CONFIRM,
                            note="ACT 9.9a: first letter in each cell capital"))
     return hits

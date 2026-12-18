@@ -6,6 +6,7 @@ This guide covers using Margo day to day. For setup, see the [README](../README.
 - [Rule modes](#rule-modes)
 - [Review options](#review-options)
 - [Reviewing a change](#reviewing-a-change)
+- [Validation report](#validation-report)
 - [Title profiles](#title-profiles)
 - [Undo, logs and the console](#undo-logs-and-the-console)
 - [What Margo leaves alone](#what-margo-leaves-alone)
@@ -17,7 +18,7 @@ This guide covers using Margo day to day. For setup, see the [README](../README.
 |---|---|
 | Header | The Word document Margo is working on (pick one if several are open), refresh, theme, ⚙ Settings |
 | **1 Choose what to fix** | The rule catalogue by ACT section. **Recommended** selects the default set. Rules that don't apply to the title profile (for example German rules on an English title) are greyed out. The ⓘ button shows the ACT guideline text. |
-| **2 Apply to the document** | Review mode, the queries switch, **Preview** and **Apply** |
+| **2 Apply to the document** | Review mode, the queries switch, **Preview**, **Apply** and **Validate** |
 | **3 What happened** | Counters and a live list of changes. The **Console** tab shows technical activity. |
 
 **Preview** reads the document and counts the matches for each rule without changing anything. Use it to see
@@ -54,6 +55,33 @@ The review panel shows the context, the change (`old → new`), the rule's note 
 | | ⋯ › Stop the run | Stop. Changes made so far stay as tracked changes. |
 
 Text typed in the query box while accepting a change is added as an `AU:` comment on that change.
+
+## Validation report
+
+**Validate a finished copyedit and export an Excel report** checks a chapter that has already been copyedited. It
+only reads; the document isn't changed.
+
+1. Open the copyedited chapter in Word and choose the title profile in ⚙ **Settings**.
+2. Click **Validate…** and tick whose tracked changes are the copyedit. Changes by anyone else count as part of the
+   original text. If the changes were already accepted, choose the original file instead.
+3. Go through the findings. Those that need a decision come first.
+
+   | Status | Meaning |
+   |---|---|
+   | **Correct** | The edit gives the result the rule asks for, or the query was raised |
+   | **Missed** | The error is still in the edited text; After shows the correction |
+   | **Wrong** | The edited place still breaks the rule, or now breaks it |
+   | **Review** | No rule matches the edit, or the rule isn't certain enough |
+
+   <kbd>1</kbd> Correct · <kbd>2</kbd> Missed · <kbd>3</kbd> Wrong · <kbd>X</kbd> leave out · <kbd>↑</kbd>
+   <kbd>↓</kbd> move. **Show in Word** selects the paragraph.
+4. **Export Excel report** and choose a folder. An existing report is never overwritten. Findings you didn't decide
+   are exported as Review.
+
+![Validation findings before export](images/margo-validate.png)
+
+Not checked: styling inside Word equations, and serial commas still missing between ordinary words. Rules that need
+a person are listed on the Summary tab.
 
 ## Title profiles
 

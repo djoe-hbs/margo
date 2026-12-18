@@ -6,11 +6,11 @@
 
 **A copyediting assistant for Microsoft Word that applies the Wiley ACT Guidelines (CE v6.9.1) to the chapter you have open, as tracked changes and author queries you review.**
 
-![Version](https://img.shields.io/badge/version-1.0.5-1f3a8a)
+![Version](https://img.shields.io/badge/version-1.1.0-1f3a8a)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4)
 ![Microsoft Word](https://img.shields.io/badge/Microsoft%20Word-desktop-2b579a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
-![Tests](https://img.shields.io/badge/tests-156%20passing-2e7d32)
+![Tests](https://img.shields.io/badge/tests-175%20passing-2e7d32)
 ![License](https://img.shields.io/badge/license-proprietary-b91c1c)
 
 <img src="docs/images/margo-review.png" alt="Margo pausing on a change for review, with the rule list on the left" width="860">
@@ -50,7 +50,7 @@ copyeditor already works, and leaves every judgement call to a person:
 
 ## Features
 
-- **120+ ACT rules** for spelling, punctuation, numbers and SI units, hyphens and dashes, headings, figures and
+- **150+ rules** for spelling, punctuation, numbers and SI units, hyphens and dashes, headings, figures and
   tables, lists, maths, chemistry, life sciences, references and citations. German-language titles have their
   own rule set.
 - **Three modes per rule:**
@@ -63,6 +63,8 @@ copyeditor already works, and leaves every judgement call to a person:
   keep their numerals.
 - **Reference checks.** Author lists, `et al.` usage against the reference list, journal abbreviations, DOIs,
   duplicates, and citations without a matching entry.
+- **Validation report.** Checks a finished copyedit against the style rules and exports an Excel workbook with
+  Before, After and tracked-change pictures, sorted by rule area. You review the findings before exporting.
 - **Optional AI assist** with Google Gemini for checks that need judgement: proper nouns after colons, titles
   to italicize, grammar, inclusive language, parallel structure. AI suggestions are **always** reviewed before
   they're applied.
@@ -136,24 +138,29 @@ To try the interface without Word, run `python act_gui.py --demo`.
 
 6. Review the result in Word as usual: **Review › Accept/Reject**.
 
-See the [user guide](docs/user-guide.md) for review modes, options, logs and the console.
+To check a chapter that has already been copyedited, open it and click **Validate a finished copyedit…**. Margo
+compares the text before and after, you confirm the findings, and it saves an Excel report:
+
+<img src="docs/images/margo-validate.png" alt="Validation findings sorted by status, with the tracked change and the rule shown for each" width="860">
+
+See the [user guide](docs/user-guide.md) for review modes, options, validation, logs and the console.
 
 ## Rule coverage
 
 | Group | Rules | Examples |
 |---|---:|---|
 | 0 General & spelling | 6 | US/UK spelling, style-sheet word list, inclusive language, repeated words |
-| 1 Punctuation & word styles | 14 | Curly quotes, lowercase after colon, Latin abbreviations, vague cross-references |
-| 2 Numbers & units | 14 | Ranges with en dash, thin space before units, `80◦C` → `80 °C`, dates, spelling out numbers |
+| 1 Punctuation & word styles | 18 | Curly quotes, lowercase after colon, Latin abbreviations, vague cross-references |
+| 2 Numbers & units | 22 | Ranges with en dash, thin space before units, `80◦C` → `80 °C`, dates, spelling out numbers |
 | 3 Hyphens & dashes | 6 | `non-linear` → `nonlinear`, `Michaelis–Menten`, en dash for linked items |
-| 7 Headings | 3 | Title case without end period, lone subsections, section order |
-| 8–9 Figures & tables | 10 | `Fig. 2.1` → `Figure 2.1`, part labels, captions, figures cited in order, table headings |
+| 7 Headings | 4 | Title case without end period, lone subsections, section order |
+| 8–9 Figures & tables | 15 | `Fig. 2.1` → `Figure 2.1`, part labels, captions, figures cited in order, table headings |
 | 11 Lists | 2 | Inline markers `1) 2)` → `(i) (ii)`, list punctuation |
 | 14.1 Maths & equations | 9 | Italic variables, roman words and labels, `I.d` → `I·d`, equation callouts |
-| 14.4 Chemistry | 14 | Subscripts and charges, hydrates `·`, state symbols, reaction spacing and balance |
-| 14.5 Life sciences | 3 | Italic genus and species, protected terms |
-| 15 References & citations | 20 | Author lists, `et al.` against the reference list, journal abbreviations, DOIs, duplicates |
-| Opener (style sheet) | 5 | Author line, affiliation markers and addresses, corresponding author, keywords |
+| 14.4 Chemistry | 18 | Subscripts and charges, hydrates `·`, state symbols, reaction spacing and balance |
+| 14.5 Life sciences | 4 | Italic genus and species, protected terms |
+| 15 References & citations | 24 | Author lists, `et al.` against the reference list, journal abbreviations, DOIs, duplicates |
+| Opener (style sheet) | 10 | Author line, affiliation markers and addresses, corresponding author, keywords |
 | German titles | 13 | „Anführungszeichen“, `z. B.`, decimal comma, `Abb.`/`Tab.` |
 | AI assist (Gemini) | 7 | Optional, always reviewed |
 
@@ -172,19 +179,24 @@ the copyeditor's, edit by edit:
 
 Most of what remains is rewording and judgement calls, which are deliberately left to the copyeditor.
 
+The validation report was tested on the same chapter. With every confirmed edit undone, it reported 98 % of them as
+missed or for review; when the edits were damaged, none of the resulting errors was called correct. One chapter is
+limited evidence, so expect these figures to change with other titles.
+
 ## Privacy and data handling
 
 - **Without AI assist, nothing leaves your PC.** Margo talks only to Word.
 - **With AI assist,** the text of the paragraphs being checked is sent to Google's Gemini API. Code, equations
   and references are never sent. Preview and Apply share one request per batch.
 - **API keys** are stored in Windows Credential Manager, never in `settings.json`, logs or the console.
-- **Run logs** (`logs\*.csv`) contain short excerpts of the edited text. Treat them like the manuscript.
+- **Run logs** (`logs\*.csv`) and **validation reports** contain excerpts of the edited text. Treat them like the
+  manuscript.
 
 ## Documentation
 
 | Guide | What it covers |
 |---|---|
-| [User guide](docs/user-guide.md) | Modes, review panel, options, profiles, logs, console, troubleshooting |
+| [User guide](docs/user-guide.md) | Modes, review panel, options, validation report, profiles, logs, console, troubleshooting |
 | [AI assist](docs/ai-assist.md) | Gemini setup, keys and fallback, the AI rules, privacy |
 | [Development](docs/development.md) | Project layout, adding a rule, tests, accuracy check, building the exe |
 
@@ -192,7 +204,7 @@ Most of what remains is rewording and judgement calls, which are deliberately le
 
 ```bat
 cd act_tool
-python -m pytest tests -q          :: 156 tests, no Word needed
+python -m pytest tests -q          :: 175 tests, no Word needed
 build_exe.bat                      :: builds dist\Margo.exe
 ```
 

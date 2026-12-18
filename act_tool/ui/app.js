@@ -1,4 +1,4 @@
-// Margo 1.0.5 – front end (pywebview js_api bridge)
+// Margo 1.1.0 – front end (pywebview js_api bridge)
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // make invisible characters visible in previews
@@ -201,6 +201,7 @@ function selectionChanged(noSave) {
 function updateButtons() {
   $("btnRun").disabled = wasBusy || !hasDoc || selected.size === 0;
   $("btnScan").disabled = wasBusy || !hasDoc;
+  $("btnValidate").disabled = wasBusy || !hasDoc;
 }
 
 /* ------------------------------------------------------------ options */
@@ -265,6 +266,7 @@ function bind() {
     await api().run($("doc").value, [...selected], opts(), $("author").value);
   };
   $("btnStop").onclick = () => api().stop();
+  bindValidate();
 
   // review
   $("bAccept").onclick = () => decide("accept");
@@ -289,6 +291,7 @@ function bind() {
   $("rvEdit").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); decide("edit"); } });
 
   document.addEventListener("keydown", (e) => {
+    if (!$("valOverlay").classList.contains("hidden")) { valKeys(e); return; }
     if (skipAction) {                         // skip confirmation open: it owns the keyboard
       const k = e.key.toLowerCase();
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeSkip(); }
@@ -475,6 +478,8 @@ async function poll() {
   if (s.log && s.log.length) { addFeed(s.log); logLen = s.log_len; }
   setStats(s.totals || {});
 
+  valPoll(s, busy);
+
   // transitions
   if (wasBusy && !busy) finished(s);
   if (busy !== wasBusy) { wasBusy = busy; updateButtons(); }
@@ -497,6 +502,7 @@ function updateCounts() {
 }
 
 function finished(s) {
+  if (["val_ready", "validated"].includes(s.status)) return;
   if (s.status === "error") { toast("Something went wrong: " + (s.message || ""), "⚠️", true); return; }
   if (s.status === "stopped") { toast("Stopped. Everything done so far is kept as tracked changes.", "✋"); return; }
   if (s.status === "scanned") {
@@ -582,6 +588,197 @@ function confetti() {
   }
 }
 
+
+/* ------------------------------------------------------------ validation report */
+const VA_STATUS = ["Review", "Missed", "Wrong", "Correct"];
+let va = null;     // {step: "load"|"setup"|"run"|"results", authors, original, findings, tabs, filter, cur}
+
+function bindValidate() {
+  $("btnValidate").onclick = openValidate;
+  $("vaClose").onclick = closeValidate;
+  $("vaBack").onclick = () => {
+    if (va && va.step === "run") { api().stop(); return; }
+    if (va && va.step === "results") { vaStep("setup"); return; }
+    closeValidate();
+  };
+  $("vaPick").onclick = async () => {
+    const f = await api().val_pick();
+    if (f && va) { va.original = f; vaSetup(); }
+  };
+  $("vaOrigClear").onclick = () => { va.original = null; vaSetup(); };
+  $("vaGo").onclick = () => va.step === "results" ? vaExport() : vaRun();
+}
+
+async function openValidate() {
+  if (wasBusy || !hasDoc) return;
+  va = { step: "load", authors: null, original: null, findings: [], tabs: [], filter: "Review", cur: 0 };
+  const sel = $("doc");
+  $("vaDoc").textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
+  $("valOverlay").classList.remove("hidden");
+  vaStep("load");
+  va.sent = true; va.seenBusy = false;
+  await api().val_load(sel.value);
+}
+function closeValidate() {
+  if (va && ["load", "run"].includes(va.step)) api().stop();
+  va = null;
+  $("valOverlay").classList.add("hidden");
+}
+
+function vaStep(step) {
+  va.step = step;
+  $("vaSetup").classList.toggle("hidden", step !== "setup");
+  $("vaBusy").classList.toggle("hidden", step !== "load" && step !== "run");
+  $("vaResults").classList.toggle("hidden", step !== "results");
+  $("vaTitle").textContent = step === "results" ? "Check the findings, then export" : "Check a finished copyedit";
+  $("vaGo").textContent = step === "results" ? "Export Excel report…" : "Validate";
+  $("vaGo").disabled = step === "load" || step === "run";
+  $("vaBack").textContent = step === "results" ? "Back" : step === "run" ? "Stop" : "Cancel";
+  if (step === "setup") vaSetup();
+  if (step !== "results") $("vaHint").textContent = "";
+}
+
+function vaSetup() {
+  const a = va.authors || [];
+  $("vaAuthors").innerHTML = a.length
+    ? a.map((x, i) => `<label class="va-author"><input type="checkbox" data-i="${i}" ${x.on ? "checked" : ""} ${va.original ? "disabled" : ""}> ${esc(x.name)} <span class="muted small">${x.count} change${x.count === 1 ? "" : "s"}</span></label>`).join("")
+    : `<p class="muted">This document has no tracked changes. Choose the original file below.</p>`;
+  $("vaAuthors").querySelectorAll("input").forEach((b) => (b.onchange = () => { a[+b.dataset.i].on = b.checked; vaCanRun(); }));
+  $("vaOrig").textContent = va.original ? va.original.split(/[\\/]/).pop() : "Compares the open document with the file it was made from.";
+  $("vaOrigClear").classList.toggle("hidden", !va.original);
+  vaCanRun();
+}
+function vaCanRun() { $("vaGo").disabled = !(va.original || (va.authors || []).some((x) => x.on)); }
+
+async function vaRun() {
+  const who = (va.authors || []).filter((x) => x.on).map((x) => x.name);
+  vaStep("run");
+  va.sent = true; va.seenBusy = false;
+  await api().val_run(who, va.original);
+}
+
+async function valPoll(s, busy) {
+  if (!va || !va.sent) return;
+  if (busy) {
+    va.seenBusy = true;
+    $("vaMsg").textContent = s.message || "Working…";
+    const [i, n] = s.progress || [0, 0];
+    $("vaBar").style.width = n ? `${Math.round((100 * i) / n)}%` : "10%";
+    return;
+  }
+  const done = va.step === "load" ? "val_ready" : "validated";
+  if (s.status === "error" || s.status === "stopped") {
+    if (!va.seenBusy) return;                       // an old message from before this job
+    va.sent = false;
+    if (va.step === "load") closeValidate(); else vaStep("setup");
+    return;
+  }
+  if (s.status !== done || (va.step === "run" && !va.seenBusy)) return;
+  va.sent = false;
+  if (va.step === "load") {
+    const top = (s.val_authors || []).filter((x) => !/tagging|qc/i.test(x.name))[0];
+    va.authors = (s.val_authors || []).map((x) => ({ ...x, on: !!top && x.name === top.name }));
+    vaStep("setup");
+  } else {
+    const d = await api().val_get();
+    if (!va) return;
+    va.findings = d.findings; va.tabs = d.tabs; va.cur = 0;
+    va.filter = VA_STATUS.find((st) => d.findings.some((f) => f.status === st)) || "All";
+    vaStep("results");
+    vaRender();
+  }
+}
+
+const vaShown = () => va.findings.filter((f) => va.filter === "All" || f.status === va.filter);
+
+function vaRender() {
+  const n = (st) => va.findings.filter((f) => f.status === st).length;
+  $("vaFilters").innerHTML = [...VA_STATUS, "All"].map((st) =>
+    `<button class="va-chip ${st} ${va.filter === st ? "on" : ""}" data-v="${st}" aria-pressed="${va.filter === st}">${st} <b>${st === "All" ? va.findings.length : n(st)}</b></button>`).join("");
+  $("vaFilters").querySelectorAll("button").forEach((b) => (b.onclick = () => { va.filter = b.dataset.v; va.cur = 0; vaRender(); }));
+  const list = vaShown();
+  va.cur = Math.min(va.cur, Math.max(0, list.length - 1));
+  $("vaList").innerHTML = list.map((f, i) =>
+    `<li data-i="${i}" class="${i === va.cur ? "on" : ""} ${f.include ? "" : "out"}"><i class="va-dot ${f.status}"></i><span><b>${esc(f.item)}</b> <span class="muted small">${esc(f.tab)} · ¶${f.para}</span><br><span class="va-snip">${vaTrack(f)}</span></span></li>`).join("")
+    || `<li class="muted va-none">Nothing here.</li>`;
+  $("vaList").querySelectorAll("li[data-i]").forEach((li) => (li.onclick = () => vaPick(+li.dataset.i)));
+  vaDetail();
+  const left = va.findings.filter((f) => f.status === "Review" && f.include).length;
+  const out = va.findings.filter((f) => !f.include).length;
+  $("vaHint").textContent = (left ? `${left} still to review (exported as “Review”)` : "All findings decided") + (out ? ` · ${out} left out` : "");
+}
+
+function vaTrack(f) {
+  return f.track.map(([t, st, fm]) => {
+    let h = vis(t);
+    if (fm.includes("subscript")) h = `<sub>${h}</sub>`;
+    if (fm.includes("superscript")) h = `<sup>${h}</sup>`;
+    if (fm.includes("italic")) h = `<i>${h}</i>`;
+    if (fm.includes("bold")) h = `<b>${h}</b>`;
+    return st === "del" ? `<del>${h}</del>` : st === "ins" ? `<ins>${h}</ins>` : st === "fmt" ? `<span class="va-fmt">${h}</span>` : h;
+  }).join("");
+}
+
+function vaPick(i) {
+  va.cur = i;
+  $("vaList").querySelectorAll("li[data-i]").forEach((li) => li.classList.toggle("on", +li.dataset.i === i));
+  const el = $("vaList").querySelector("li.on");
+  if (el) el.scrollIntoView({ block: "nearest" });
+  vaDetail();
+}
+
+function vaDetail() {
+  const f = vaShown()[va.cur];
+  const d = $("vaDetail");
+  if (!f) { d.innerHTML = `<p class="muted">Nothing left in this list.</p>`; return; }
+  const rows = va.tabs.map((t, ti) => `<optgroup label="${esc(t.tab)}">` + t.items.map((it, ri) =>
+    `<option value="${ti},${ri}" ${t.tab === f.tab && it === f.item && (f._row === undefined || f._row === `${ti},${ri}`) ? "selected" : ""}>${esc(it)}</option>`).join("") + "</optgroup>").join("");
+  d.innerHTML = `<div class="va-change">${vaTrack(f)}</div>
+    ${f.reason ? `<p class="va-reason">${esc(f.reason)}</p>` : ""}
+    ${f.note ? `<p class="small muted">${esc(f.note)}</p>` : ""}
+    <p class="small"><b>${esc(f.tab)} · ${esc(f.item)}:</b> ${esc(f.what)}</p>
+    <div class="va-decide" role="group" aria-label="Status">${["Correct", "Missed", "Wrong"].map((s, i) =>
+      `<button class="btn small ${f.status === s ? "primary" : ""}" data-s="${s}">${s} <kbd>${i + 1}</kbd></button>`).join("")}
+      <button class="btn small" data-out="1">${f.include ? "Leave out" : "Put back"} <kbd>X</kbd></button></div>
+    <label class="small">Row in the report <select id="vaRow">${rows}</select></label>
+    <button class="link" id="vaShow">Show in Word</button>`;
+  d.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => vaUpdate(f, { status: b.dataset.s })));
+  d.querySelector("[data-out]").onclick = () => vaUpdate(f, { include: !f.include });
+  $("vaRow").onchange = (e) => { f._row = e.target.value; vaUpdate(f, { row: e.target.value.split(",").map(Number) }, true); };
+  $("vaShow").onclick = () => api().val_show(f.id);
+}
+
+async function vaUpdate(f, patch, stay) {
+  const got = await api().val_update([f.id], patch);
+  if (!va) return;
+  if (Array.isArray(got) && got[0]) Object.assign(f, got[0]);
+  const before = va.cur;
+  if (!stay && vaShown().includes(f)) va.cur = Math.min(before + 1, vaShown().length - 1);   // otherwise the next one moves up
+  vaRender();
+  const el = $("vaList").querySelector("li.on");
+  if (el) el.scrollIntoView({ block: "nearest" });
+}
+
+async function vaExport() {
+  $("vaGo").disabled = true; $("vaGo").textContent = "Exporting…";
+  const r = await api().val_export();
+  if (!va) return;
+  $("vaGo").disabled = false; $("vaGo").textContent = "Export Excel report…";
+  if (r.error) { toast(r.error, "⚠️", true); return; }
+  if (r.cancelled) return;
+  toast(`Saved ${r.name}`, "📊");
+  api().val_open();
+}
+
+function valKeys(e) {
+  if (e.key === "Escape") { e.preventDefault(); closeValidate(); return; }
+  if (!va || va.step !== "results" || (e.target.tagName || "").toLowerCase() === "select") return;
+  const f = vaShown()[va.cur], k = e.key.toLowerCase();
+  if (e.key === "ArrowDown") { e.preventDefault(); if (va.cur < vaShown().length - 1) vaPick(va.cur + 1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (va.cur > 0) vaPick(va.cur - 1); }
+  else if (f && "123".includes(k)) { e.preventDefault(); vaUpdate(f, { status: ["Correct", "Missed", "Wrong"][+k - 1] }); }
+  else if (f && k === "x") { e.preventDefault(); vaUpdate(f, { include: !f.include }); }
+}
 
 /* ------------------------------------------------------------ console */
 function bindConsole() {

@@ -33,6 +33,9 @@ let AIS = {enabled:false, model:"gemini-3.5-flash-lite", models:["gemini-3.5-fla
 let conQueue = [];
 window.__pushConsole = (lines) => conQueue.push(...lines);
 window.__pending = null;
+const F = (id, status, tab, item, b, a) => ({id, status, tab, item, what:"Do it.", para:id, rule:"x", note:"", reason: status === "Review" ? "Please check" : "",
+  include:true, reviewed:false, before:b, after:a, track:[["The ","keep",[]],[b,"del",[]],[a,"ins",["italic"]]]});
+window.__F = [F(1,"Review","Other rules","Language edit","big","<i>large</i>"), F(2,"Review","Other rules","Spelling","colour","color"), F(3,"Correct","Case","Heading","HI","Hi")];
 const reply = (err) => ({ai: AIS, rules: rules(AIS.enabled && AIS.keys.length > 0), error: err || null});
 const api = {
   get_init: async () => ({docs:[{name:"t.docx", full:"t"}], active:"t", profiles:["p.yaml"], profile:"p.yaml",
@@ -41,7 +44,7 @@ const api = {
      theme:"light", open_groups:["AI assist (Gemini)"], ai:AIS, demo_ui:null, open_info:null}),
   poll: async (since, conSince) => { calls.push(["poll", conSince]); const c = conQueue; conQueue = [];
      return {status:"ready", message:"", busy:false, progress:[0,0], counts:{}, totals:{}, log:[], log_len:0,
-             pending: window.__pending, console: c}; },
+             pending: window.__pending, console: c, ...(window.__st || {})}; },
   ai_set: async (o) => { calls.push(["ai_set", o]);
      if (o.model !== undefined && /\s/.test(o.model)) return reply("bad model name");
      if (o.enabled !== undefined) AIS = {...AIS, enabled: o.enabled};
@@ -54,6 +57,16 @@ const api = {
   ai_rename_key: async (id, l) => { calls.push(["ai_rename_key", id, l]); AIS = {...AIS, keys: AIS.keys.map(k => k.id === id ? {...k, label:l} : k)}; return reply(); },
   ai_test: async () => { calls.push(["ai_test"]); return reply(); },
   ai_get: async () => { calls.push(["ai_get"]); return reply(); },
+  val_load: async (d) => { calls.push(["val_load", d]); window.__st = {busy:true, status:"reading", message:"Reading"};
+     setTimeout(() => window.__st = {busy:false, status:"val_ready", val_authors:[{name:"Tagging QC",count:90},{name:"Pat Lee",count:12}]}, 400); return true; },
+  val_run: async (a, o) => { calls.push(["val_run", a, o]); window.__st = {busy:true, status:"validating", progress:[1,2]};
+     setTimeout(() => window.__st = {busy:false, status:"validated", message:"done"}, 400); return true; },
+  val_get: async () => ({name:"t.docx", tabs:[{tab:"Case", items:["Heading"]},{tab:"Other rules", items:["Spelling","Language edit"]}],
+     findings: window.__F}),
+  val_update: async (ids, p) => { calls.push(["val_update", ids, p]); const f = window.__F.find(x => x.id === ids[0]);
+     const g = {...f, ...(p.status ? {status:p.status} : {}), ...("include" in p ? {include:p.include} : {}), reviewed:true};
+     window.__F = window.__F.map(x => x.id === g.id ? g : x); return [g]; },
+  val_export: async () => { calls.push(["val_export"]); return {path:"C:/r.xlsx", name:"r.xlsx"}; },
   console_clear: async () => { calls.push(["console_clear"]); return true; },
   console_copy: async () => { calls.push(["console_copy"]); return true; },
 };
@@ -199,6 +212,33 @@ const key = (k, target) => (target || document).dispatchEvent(new KeyboardEvent(
      /Please check/.test(document.getElementById('skChange').textContent), document.getElementById('skTitle').textContent);
   window.__pending = null; await sleep(600);
   ok("dialog closes if the run moves on", !skOpen());
+  // ---- validation report
+  const $v = (id) => document.getElementById(id), open = () => !$v('valOverlay').classList.contains('hidden');
+  click($v('btnValidate')); await sleep(100);
+  ok("validate opens and reads the document", open() && last("val_load")[1] === "t" && $v('vaGo').disabled);
+  await sleep(1000);
+  const boxes = [...document.querySelectorAll('#vaAuthors input')];
+  ok("copyeditor preselected, tagging is not", boxes.length === 2 && !boxes[0].checked && boxes[1].checked && !$v('vaGo').disabled);
+  boxes[1].click(); await sleep(30);
+  ok("needs an author or an original file", $v('vaGo').disabled);
+  boxes[1].click(); click($v('vaGo')); await sleep(1100);
+  ok("runs with the chosen author", JSON.stringify(last("val_run")) === JSON.stringify(["val_run", ["Pat Lee"], null]), JSON.stringify(last("val_run")));
+  const rowsV = () => document.querySelectorAll('#vaList li[data-i]').length;
+  ok("starts with the findings to review", rowsV() === 2 && document.querySelector('.va-chip.on').dataset.v === "Review", rowsV());
+  ok("finding text is escaped", /<i>large<\/i>/.test(document.querySelector('#vaDetail .va-change').textContent), $v('vaDetail').textContent.slice(0, 80));
+  key("1"); await sleep(80);
+  ok("key 1 marks Correct and moves on", JSON.stringify(last("val_update")) === JSON.stringify(["val_update", [1], {status:"Correct"}]) && rowsV() === 1 &&
+     /color/.test($v('vaDetail').textContent), JSON.stringify(last("val_update")));
+  ok("validation keys don't reach the rule review", !window.__calls.slice(-3).some((c) => c[0] === "decide"));
+  key("x"); await sleep(80);
+  ok("X leaves a finding out", last("val_update")[2].include === false && /1 left out/.test($v('vaHint').textContent), $v('vaHint').textContent);
+  click($v('vaShow')); await sleep(30);
+  ok("Show in Word", last("val_show") && last("val_show")[1] === 2);
+  click($v('vaGo')); await sleep(80);
+  ok("export saves and opens the report", has("val_export") && has("val_open") && /r\.xlsx/.test(document.getElementById('toasts').textContent));
+  key("Escape"); await sleep(50);
+  ok("Escape closes validation", !open());
+  window.__st = null;
   // theme still fine
   ok("no JS errors", window.__errors.length === 0, window.__errors.join(" | "));
   } catch (e) { R.push({name: "harness crashed", ok: false, info: e && e.stack || String(e)}); }
