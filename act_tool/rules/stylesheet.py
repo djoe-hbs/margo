@@ -144,7 +144,7 @@ COUNTRIES = {"Africa", "America", "Asia", "Australia", "Austria", "Belgium", "Br
 def _sentence_case(ctx, text, first_kept=True, loose=False, keep_paren=False):
     """[(start, end, new)] for capitalised words that this chapter also writes in lower case. loose=True (tables):
     also words the chapter never uses elsewhere, unless they are names. keep_paren=True (table headings): the first
-    word inside parentheses keeps its capital, "Steam reforming (Conventional)" (user's house style)."""
+    word inside parentheses keeps its capital, "Spray drying (Conventional method)" (user's house style)."""
     v = _vocab(ctx)
     names = _names(ctx) if loose else set()
     out = []
