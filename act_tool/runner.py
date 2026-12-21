@@ -170,7 +170,7 @@ class Runner:
 
     def _validate(self, job):
         from revisions import from_revisions, from_two_files, load_parts
-        from validate import Rulebook, Validator, summary
+        from validate import STATUSES, Rulebook, Validator, summary
         if not self.val:
             self._val_load()
         t0, parts, prof = time.time(), self.val["parts"], self.profile or {}
@@ -209,7 +209,7 @@ class Runner:
         with self.lock:
             self.val.update(findings=found, tabs=v.book.tabs, about=about, texts=texts)
         n = summary(found)
-        msg = ", ".join(f"{n.get(s, 0)} {s.lower()}" for s in ("Correct", "Missed", "Wrong", "Review"))
+        msg = ", ".join(f"{n.get(s, 0)} {s.lower()}" for s in STATUSES)
         con.ok(f"Validated {self.val['name']} in {time.time() - t0:.1f} s: {msg}", "Validate")
         self._set(status="validated", message=f"Validation finished: {msg}")
 
@@ -224,13 +224,14 @@ class Runner:
 
     def val_update(self, ids, patch):
         """Changes made by the user in the review window."""
+        from validate import STATUSES
         ids = set(ids)
         with self.lock:
             v = self.val or {}
             for f in v.get("findings") or []:
                 if f.id not in ids:
                     continue
-                if patch.get("status") in ("Correct", "Missed", "Wrong", "Review"):
+                if patch.get("status") in STATUSES:
                     f.status = patch["status"]
                 if "include" in patch:
                     f.include = bool(patch["include"])
@@ -664,4 +665,6 @@ def _fmt_desc(hit):
         out.append(", ".join(f"{k}={'on' if v else 'off'}" for k, v in props.items()))
     for off, ln, props in hit.new_fmt or []:
         out.append(", ".join(f"{k}={'on' if v else 'off'}" for k, v in props.items()) + " (new text)")
+    if getattr(hit, "append", None):
+        out.append(f"adds {len(hit.append)} paragraphs after this one, starting “{hit.append[0][1][:60]}”")
     return "; ".join(out)

@@ -15,15 +15,17 @@ from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
 from openpyxl.drawing.xdr import XDRPositiveSize2D
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils.units import pixels_to_EMU
+from openpyxl.worksheet.datavalidation import DataValidation
 from PIL import Image, ImageDraw, ImageFont
 
 from validate import CORRECT, MISSED, REVIEW, STATUSES, WRONG
 
 COLUMNS = ["Item", "What to do", "Before", "After", "Track changes", "Status", "Paragraph"]
-WIDTHS = [20, 38, 30, 30, 72, 12, 11]
+WIDTHS = [20, 38, 30, 30, 72, 16, 11]
 NAVY, BLUE = "FF1F3864", "FF2F5496"
-STATUS_FILL = {CORRECT: ("FFE6F4EA", "FF006100"), MISSED: ("FFFDE9E7", "FF9C0006"), WRONG: ("FFFDE9E7", "FF9C0006"),
-               REVIEW: ("FFFFF2CC", "FF7F6000")}
+# a different colour for each status: green fixed, red missed, orange wrong change, yellow query pending
+STATUS_FILL = {CORRECT: ("FFC6EFCE", "FF006100"), MISSED: ("FFFFC7CE", "FF9C0006"), WRONG: ("FFF8CBAD", "FF833C0B"),
+               REVIEW: ("FFFFEB9C", "FF7F6000")}
 _thin = Side(style="thin", color="FFBFBFBF")
 BORDER = Border(left=_thin, right=_thin, top=_thin, bottom=_thin)
 _BAD = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
@@ -215,7 +217,17 @@ def _tab(wb, t, findings):
         r += 1
     if not findings:
         _cell(ws, 3, 1, "No findings in this chapter.", wrap=False)
+    else:
+        _status_list(ws, "F", len(findings))
     _print(ws)
+
+
+def _status_list(ws, col, n):
+    """The Status cells offer only the four statuses, so the team can change one without mistyping it."""
+    dv = DataValidation(type="list", formula1='"' + ",".join(STATUSES) + '"', allow_blank=False, showErrorMessage=True,
+                        errorTitle="Status", error="Choose " + ", ".join(STATUSES[:-1]) + " or " + STATUSES[-1] + ".")
+    ws.add_data_validation(dv)
+    dv.add(f"{col}3:{col}{n + 2}")
 
 
 def _print(ws):
@@ -230,9 +242,12 @@ ALL = "All findings"
 
 def _summary(ws, info, tabs):
     cols = ["Tab", *STATUSES, "Total"]
-    _head(ws, f"Copyediting validation: {info.get('document', '')}", cols, [34, 12, 12, 12, 12, 12])
+    _head(ws, f"Copyediting validation: {info.get('document', '')}", cols, [34, 15, 15, 15, 15, 12])
     r = 3
     first = r
+    for c, st in enumerate(STATUSES, 2):            # each status heading in its own colour
+        fill, colour = STATUS_FILL[st]
+        _cell(ws, 2, c, st, fill, colour, bold=True, horizontal="center")
     for t in tabs:
         _cell(ws, r, 1, t["tab"], "FFF2F2F2", bold=True)
         for c, st in enumerate(STATUSES, 2):
@@ -263,10 +278,17 @@ def _summary(ws, info, tabs):
 
     block("About this report", [(k, v) for k, v in info.get("about", [])])
     block("What the statuses mean", [
-        (CORRECT, "The edit gives the result the rule asks for, or the query was raised."),
-        (MISSED, "The error is still in the edited text. Before shows the text as it stands, After the correction."),
-        (WRONG, "The place was edited but still breaks the rule, or the edit introduced the error."),
-        (REVIEW, "Margo is not certain: a person has to decide.")])
+        (CORRECT, "Fixed correctly: the edit gives the result the rule asks for, or the needed query was raised."),
+        (MISSED, "Not fixed: the error is still in the edited text. Before shows the text as it stands, After the "
+                 "correction."),
+        (WRONG, "Changed, but wrongly: the place was edited and still breaks the rule, or the edit introduced the error."),
+        (REVIEW, "Waiting for a decision: an author query that may be needed, an edit no style rule covers, or a case "
+                 "Margo is not sure about. Change it to another status once checked.")])
+    for k in range(r - 5, r - 1):                   # colour the status names like the Status column
+        st = ws.cell(k, 1).value
+        if st in STATUS_FILL:
+            fill, colour = STATUS_FILL[st]
+            _cell(ws, k, 1, st, fill, colour, bold=True)
     by_hand = [f"{t['tab']}: {row['item']} – {row['what']}" for t in tabs for row in t["rows"]
                if not row.get("rules") and not row.get("see") and not row.get("extra") and row["what"]]
     if by_hand:
@@ -288,7 +310,7 @@ def write_report(path, findings, tabs, info):
         _tab(wb, t, [f for f in findings if f.tab == t["tab"]])
     ws = wb.create_sheet(ALL)
     _head(ws, "All findings", ["No.", "Tab", "Item", "Paragraph", "Rule", "Status", "Before", "After", "Note"],
-          [7, 18, 24, 11, 16, 12, 44, 44, 60])
+          [7, 18, 24, 11, 16, 16, 44, 44, 60])
     for r, f in enumerate(findings, 3):
         fill, colour = STATUS_FILL[f.status]
         _cell(ws, r, 1, r - 2, horizontal="center")
@@ -304,6 +326,7 @@ def write_report(path, findings, tabs, info):
                                                           _lines(f.reason + f.note, 58)) + 4)
     if findings:
         ws.auto_filter.ref = f"A2:I{len(findings) + 2}"
+        _status_list(ws, "F", len(findings))
     _print(ws)
     wb.calculation.fullCalcOnLoad = True
     tmp = path + ".tmp"

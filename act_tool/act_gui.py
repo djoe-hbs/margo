@@ -1,4 +1,4 @@
-"""Margo 1.1.0 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
+"""Margo 1.2.0 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
 that is open right now, as tracked changes, pausing for the user's validation where needed.
 
     python act_gui.py
@@ -406,7 +406,7 @@ def selftest():
         tabs = Rulebook().tabs
         row = tabs[0]["rows"][0]
         plain = {"bold": False, "italic": False, "subscript": False, "superscript": False}
-        f = Finding(1, "Correct", tabs[0]["tab"], row["item"], row["what"], 1, "text", before=[("HELLO", plain)],
+        f = Finding(1, "Fixed", tabs[0]["tab"], row["item"], row["what"], 1, "text", before=[("HELLO", plain)],
                     after=[("Hello", plain)], track=[("H", plain, "keep"), ("ELLO", plain, "del"), ("ello", plain, "ins")])
         with tempfile.TemporaryDirectory() as d:
             p = write_report(os.path.join(d, "selftest.xlsx"), [f], tabs, {"document": "selftest"})

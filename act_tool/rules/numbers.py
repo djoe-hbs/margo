@@ -160,11 +160,29 @@ def minus_sign(ctx, rule):
             hits.append(mk(rule, p, m.start(), m.end(), MINUS, mode=CONFIRM,
                            new_fmt=[(0, 1, {"superscript": True})],
                            note="negative exponent: minus sign (and superscript)"))
+    # a hyphen set in superscript is a minus: charges (8e⁻, OH⁻) and exponents
+    seen = {(h.para, h.start) for h in hits}
+    for pi, s, e, _ in ctx.formatted("superscript"):
+        p = ctx.snap.paras[pi]
+        if p.role not in ALL_NUM_ROLES:
+            continue
+        for k in range(s, e):
+            if p.text[k] in "-–" and (pi, k) not in seen:
+                hits.append(mk(rule, p, k, k + 1, MINUS, note="minus sign in a superscript (charge or exponent)"))
     # negative numbers in table cells
     for p, m in finditer(ctx, rule, r"(?:(?<=^)|(?<=[\s(=]))-(?=\d)", roles=["table_cell"]):
         hits.append(mk(rule, p, m.start(), m.end(), MINUS, note="minus sign"))
     for p, m in finditer(ctx, rule, r"(?<=[\s(=])-(?=\d+(?:\.\d+)?\b)", roles=TEXT_ROLES):
         hits.append(mk(rule, p, m.start(), m.end(), MINUS, mode=CONFIRM, note="minus sign for a negative number"))
+    return hits
+
+
+@handler("mol_symbol")
+def mol_symbol(ctx, rule):
+    """'4 moles of product' -> '4 mol of product': the unit symbol after a number."""
+    hits = []
+    for p, m in finditer(ctx, rule, r"(?<![\w.,])(\d+(?:\.\d+)?)([\s\u00a0\u2009]?)(m|µ|μ|n)?(moles?)\b", roles=ALL_NUM_ROLES):
+        hits.append(mk(rule, p, m.start(4), m.end(4), "mol", note="unit symbol after a number: mol"))
     return hits
 
 

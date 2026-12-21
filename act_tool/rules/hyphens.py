@@ -35,6 +35,14 @@ def prefix_close(ctx, rule):
         mode = AUTO if prefix.lower() in AUTO_PREFIXES else CONFIRM
         hits.append(mk(rule, p, m.end(1), m.end(1) + 1, "", mode=mode,
                        note=f"ACT 3.2: close up prefix “{prefix}-”"))
+    # headings in title case: "Non-Thermal" -> "Nonthermal"
+    rx = re.compile(r"(?<![\w\-–)\]])((?:" + "|".join(p.capitalize() for p in pre) + r"))-([A-Z][a-z]{2,})(?![\w]|-\w)")
+    for p, m in finditer(ctx, rule, rx, roles=["heading", "chapter_title"]):
+        word = m.group(0)
+        if word.lower() in keep or word.lower() in wl or m.group(1)[-1].lower() == m.group(2)[0].lower():
+            continue
+        hits.append(mk(rule, p, m.end(1), m.end(1) + 2, m.group(2)[0].lower(), mode=CONFIRM,
+                       note=f"ACT 3.2: close up prefix “{m.group(1)}-” (heading)"))
     return hits
 
 

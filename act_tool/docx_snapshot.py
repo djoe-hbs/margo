@@ -6,7 +6,7 @@ import re
 import zipfile
 from xml.etree import ElementTree as ET
 
-from core import Para, Snapshot, classify_style, finalize_roles
+from core import Note, Para, Snapshot, classify_style, finalize_roles
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
@@ -27,6 +27,7 @@ class DocxParagraph:
         self.table = ()
         self.is_list = False
         self.locked = []  # [(start, end)] spans that must not be edited (equations), as in live Word
+        self.notes = []   # [(offset, kind, id)] footnote/endnote reference marks
 
     @property
     def text(self):
@@ -68,9 +69,10 @@ def _collect(el, out: DocxParagraph, props=None):
                     out.chars.append(("□", p))
                 elif t in (W + "drawing", W + "pict", W + "object"):
                     out.chars.append(("\x01", p))
-                elif t == W + "footnoteReference":
-                    out.chars.append(("\x02", p))
-                elif t == W + "endnoteReference":
+                elif t in (W + "footnoteReference", W + "endnoteReference"):
+                    if hasattr(out, "notes"):
+                        out.notes.append((len(out.chars), "footnote" if t == W + "footnoteReference" else "endnote",
+                                          x.get(W + "id")))
                     out.chars.append(("\x02", p))
         elif tag == W + "del" or tag == W + "moveFrom":
             continue
@@ -131,6 +133,22 @@ def read_docx(path: str, style_overrides=None) -> tuple:
                                locked=list(dp.locked)))
     snap = Snapshot(snap_paras)
     finalize_roles(snap)
+    texts = {}
+    for kind in ("endnote", "footnote"):
+        part = f"word/{kind}s.xml"
+        if part in z.namelist():
+            for n in ET.fromstring(z.read(part)).iter(W + kind):
+                bits = []
+                for p in n.iter(W + "p"):
+                    dp = DocxParagraph()
+                    _collect(p, dp)
+                    bits.append(dp.text)
+                texts[(kind, n.get(W + "id"))] = " ".join(b for b in bits if b.strip()).strip()
+    count = {"endnote": 0, "footnote": 0}
+    for i, dp in enumerate(paras):
+        for off, kind, nid in dp.notes:
+            count[kind] += 1
+            snap.notes.append(Note(kind, i, off, count[kind], texts.get((kind, nid), "")))
     return snap, paras
 
 

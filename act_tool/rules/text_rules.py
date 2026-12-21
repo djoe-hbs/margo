@@ -547,8 +547,10 @@ def abbrev_first_use(ctx, rule):
     hits = []
     for tok, (o, p, s, e) in first.items():
         d = defined_at.get(tok)
-        if d is not None and d <= o + 1:
+        if d is not None and d <= o:          # defined at the first mention itself
             continue
+        if d is not None and p.role in ("text", "list", "abstract"):
+            continue                          # rule ABBR-once moves the full form to the first mention instead
         if d is None:
             q = f"AU: Please expand “{tok}” at first use."
         else:

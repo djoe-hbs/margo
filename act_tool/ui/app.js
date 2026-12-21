@@ -1,4 +1,4 @@
-// Margo 1.1.0 – front end (pywebview js_api bridge)
+// Margo 1.2.0 – front end (pywebview js_api bridge)
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // make invisible characters visible in previews
@@ -590,7 +590,8 @@ function confetti() {
 
 
 /* ------------------------------------------------------------ validation report */
-const VA_STATUS = ["Review", "Missed", "Wrong", "Correct"];
+const VA_STATUS = ["Query Pending", "Missed", "Wrong Change", "Fixed"];
+const vaCls = (s) => s.replace(/\s+/g, "");   // "Wrong Change" -> CSS class "WrongChange"
 let va = null;     // {step: "load"|"setup"|"run"|"results", authors, original, findings, tabs, filter, cur}
 
 function bindValidate() {
@@ -611,7 +612,7 @@ function bindValidate() {
 
 async function openValidate() {
   if (wasBusy || !hasDoc) return;
-  va = { step: "load", authors: null, original: null, findings: [], tabs: [], filter: "Review", cur: 0 };
+  va = { step: "load", authors: null, original: null, findings: [], tabs: [], filter: "Query Pending", cur: 0 };
   const sel = $("doc");
   $("vaDoc").textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
   $("valOverlay").classList.remove("hidden");
@@ -694,18 +695,18 @@ const vaShown = () => va.findings.filter((f) => va.filter === "All" || f.status 
 function vaRender() {
   const n = (st) => va.findings.filter((f) => f.status === st).length;
   $("vaFilters").innerHTML = [...VA_STATUS, "All"].map((st) =>
-    `<button class="va-chip ${st} ${va.filter === st ? "on" : ""}" data-v="${st}" aria-pressed="${va.filter === st}">${st} <b>${st === "All" ? va.findings.length : n(st)}</b></button>`).join("");
+    `<button class="va-chip ${vaCls(st)} ${va.filter === st ? "on" : ""}" data-v="${st}" aria-pressed="${va.filter === st}">${st} <b>${st === "All" ? va.findings.length : n(st)}</b></button>`).join("");
   $("vaFilters").querySelectorAll("button").forEach((b) => (b.onclick = () => { va.filter = b.dataset.v; va.cur = 0; vaRender(); }));
   const list = vaShown();
   va.cur = Math.min(va.cur, Math.max(0, list.length - 1));
   $("vaList").innerHTML = list.map((f, i) =>
-    `<li data-i="${i}" class="${i === va.cur ? "on" : ""} ${f.include ? "" : "out"}"><i class="va-dot ${f.status}"></i><span><b>${esc(f.item)}</b> <span class="muted small">${esc(f.tab)} · ¶${f.para}</span><br><span class="va-snip">${vaTrack(f)}</span></span></li>`).join("")
+    `<li data-i="${i}" class="${i === va.cur ? "on" : ""} ${f.include ? "" : "out"}"><i class="va-dot ${vaCls(f.status)}" title="${esc(f.status)}"></i><span><b>${esc(f.item)}</b> <span class="muted small">${esc(f.tab)} · ¶${f.para}</span><br><span class="va-snip">${vaTrack(f)}</span></span></li>`).join("")
     || `<li class="muted va-none">Nothing here.</li>`;
   $("vaList").querySelectorAll("li[data-i]").forEach((li) => (li.onclick = () => vaPick(+li.dataset.i)));
   vaDetail();
-  const left = va.findings.filter((f) => f.status === "Review" && f.include).length;
+  const left = va.findings.filter((f) => f.status === "Query Pending" && f.include).length;
   const out = va.findings.filter((f) => !f.include).length;
-  $("vaHint").textContent = (left ? `${left} still to review (exported as “Review”)` : "All findings decided") + (out ? ` · ${out} left out` : "");
+  $("vaHint").textContent = (left ? `${left} pending (exported as “Query Pending”)` : "All findings decided") + (out ? ` · ${out} left out` : "");
 }
 
 function vaTrack(f) {
@@ -736,8 +737,9 @@ function vaDetail() {
   d.innerHTML = `<div class="va-change">${vaTrack(f)}</div>
     ${f.reason ? `<p class="va-reason">${esc(f.reason)}</p>` : ""}
     ${f.note ? `<p class="small muted">${esc(f.note)}</p>` : ""}
+    <p class="va-status ${vaCls(f.status)}">${esc(f.status)}</p>
     <p class="small"><b>${esc(f.tab)} · ${esc(f.item)}:</b> ${esc(f.what)}</p>
-    <div class="va-decide" role="group" aria-label="Status">${["Correct", "Missed", "Wrong"].map((s, i) =>
+    <div class="va-decide" role="group" aria-label="Status">${["Fixed", "Missed", "Wrong Change"].map((s, i) =>
       `<button class="btn small ${f.status === s ? "primary" : ""}" data-s="${s}">${s} <kbd>${i + 1}</kbd></button>`).join("")}
       <button class="btn small" data-out="1">${f.include ? "Leave out" : "Put back"} <kbd>X</kbd></button></div>
     <label class="small">Row in the report <select id="vaRow">${rows}</select></label>
@@ -776,7 +778,7 @@ function valKeys(e) {
   const f = vaShown()[va.cur], k = e.key.toLowerCase();
   if (e.key === "ArrowDown") { e.preventDefault(); if (va.cur < vaShown().length - 1) vaPick(va.cur + 1); }
   else if (e.key === "ArrowUp") { e.preventDefault(); if (va.cur > 0) vaPick(va.cur - 1); }
-  else if (f && "123".includes(k)) { e.preventDefault(); vaUpdate(f, { status: ["Correct", "Missed", "Wrong"][+k - 1] }); }
+  else if (f && "123".includes(k)) { e.preventDefault(); vaUpdate(f, { status: ["Fixed", "Missed", "Wrong Change"][+k - 1] }); }
   else if (f && k === "x") { e.preventDefault(); vaUpdate(f, { include: !f.include }); }
 }
 

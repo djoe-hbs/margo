@@ -40,7 +40,7 @@ def para(*runs, style="Text"):
 def docx(tmp_path, *paras, name="a.docx"):
     p = str(tmp_path / name)
     styles = "".join(f'<w:style w:type="paragraph" w:styleId="{s}"><w:name w:val="{n}"/></w:style>'
-                     for s, n in (("Text", "Text"), ("H1", "1 hd"), ("Refs", "Refs")))
+                     for s, n in (("Text", "Text"), ("H1", "1 hd"), ("Refs", "Refs"), ("Abstract", "Abstract")))
     with zipfile.ZipFile(p, "w") as z:
         z.writestr("word/document.xml", f'<w:document {W}><w:body>{"".join(paras)}</w:body></w:document>')
         z.writestr("word/styles.xml", f'<w:styles {W}>{styles}</w:styles>')
@@ -85,7 +85,7 @@ def test_flat_xml_like_word_returns_it(tmp_path):
 
 # ---------------------------------------------------------------- judging
 def test_correct_edit(tmp_path):
-    assert status(check(tmp_path, para("The ", dele("colour"), ins("color"), " of the sample was stable.")), "Spelling") == ["Correct"]
+    assert status(check(tmp_path, para("The ", dele("colour"), ins("color"), " of the sample was stable.")), "Spelling") == ["Fixed"]
 
 
 def test_missed_error_shows_the_fix(tmp_path):
@@ -97,17 +97,17 @@ def test_missed_error_shows_the_fix(tmp_path):
 @pytest.mark.parametrize("bad", ["colorr", "colorq", "color,,"])
 def test_damaged_edit_is_never_correct(tmp_path, bad):
     found = check(tmp_path, para("The ", dele("colour"), ins(bad), " of the sample was stable."))
-    assert found and "Correct" not in [f.status for f in found]
+    assert found and "Fixed" not in [f.status for f in found]
 
 
 def test_damage_next_to_a_good_edit_is_reported(tmp_path):
     found = check(tmp_path, para("The ", dele("colour of the sampel"), ins("color of the samplee"), " was stable."))
-    assert "Review" in [f.status for f in found]
+    assert "Query Pending" in [f.status for f in found]
 
 
 def test_edit_without_a_rule_goes_to_review(tmp_path):
     found = check(tmp_path, para("The sample was ", dele("big"), ins("large"), "."))
-    assert [f.status for f in found] == ["Review"] and found[0].reason
+    assert [f.status for f in found] == ["Query Pending"] and found[0].reason
 
 
 def test_clean_text_gives_no_findings(tmp_path):
@@ -134,7 +134,52 @@ def test_hours_are_one_finding(tmp_path):          # "5 h" was also offered as "
     "Baker et al. [7] reported a stable cell.", "It was opened on 2 October 2007 in Paris.",
     "The rate was high (5\u2009mmol\u2009h\u22121 at most)."])
 def test_rules_leave_good_text_alone(tmp_path, text):
-    assert not [f for f in check(tmp_path, para(text)) if f.status in ("Missed", "Wrong")]
+    assert not [f for f in check(tmp_path, para(text)) if f.status in ("Missed", "Wrong Change")]
+
+
+# ---------------------------------------------------------------- abbreviations: full form once
+def abbr_hits(tmp_path, *paras):
+    from core import Ctx
+    from engine import scan_rule
+    rule = next(r for r in RULES if r.id == "ABBR-once")
+    d = from_revisions(load_parts(docx(tmp_path, *paras)), [])
+    return [(h.para + 1, h.old, h.new) for h in scan_rule(rule, Ctx(d.snaps[1], PROFILE, LEX))]
+
+
+@pytest.mark.parametrize("texts, want", [
+    (["Chemical oxygen demand (COD) was high.", "Later, the COD fell."], []),
+    (["Chemical oxygen demand (COD) was high.", "Later, the chemical oxygen demand (COD) fell."],
+     [(2, "chemical oxygen demand (COD)", "COD")]),
+    (["Chemical oxygen demand (COD) was high.", "Later, the chemical oxygen demand fell."],
+     [(2, "chemical oxygen demand", "COD")]),
+    (["The COD was high.", "Chemical oxygen demand (COD) fell."],
+     [(1, "COD", "chemical oxygen demand (COD)"), (2, "Chemical oxygen demand (COD)", "COD")]),
+    (["Chemical oxygen demands (CODs) differ.", "All chemical oxygen demands were low."],
+     [(2, "chemical oxygen demands", "CODs")]),
+    (["Chemical oxygen demand (COD) was high.", "A higher chemical oxygen demand COD helps."],
+     [(2, "chemical oxygen demand COD", "COD")]),
+    (["Rapid thermal annealing is old.", "Later, rapid thermal annealing (RTA) is cheap.", "RTA works."],
+     [(1, "Rapid thermal annealing", "Rapid thermal annealing (RTA)"), (2, "rapid thermal annealing (RTA)", "RTA")]),
+    (["Rapid thermal annealing is old.", "Rapid thermal annealing works."], []),
+    (["Electro-oxidation (EO) is used.", "Then electro-oxidation (EO) removes it."], [(2, "electro-oxidation (EO)", "EO")]),
+    (["The Reduction of Oxygen Reaction (ROR) is slow.", "The reduction of oxygen reaction was measured."],
+     [(2, "reduction of oxygen reaction", "ROR")]),
+])
+def test_abbreviation_full_form_once(tmp_path, texts, want):
+    assert abbr_hits(tmp_path, *[para(t) for t in texts]) == want
+
+
+def test_abbreviation_parts_counted_apart(tmp_path):
+    abstract = para("Chemical oxygen demand (COD) is reviewed.", style="Abstract")
+    assert abbr_hits(tmp_path, abstract, para("A high COD limits discharge."),
+                     para("Chemical oxygen demand (COD) is measured."), para("2.1 Chemical Oxygen Demand", style="H1")) == [
+        (2, "COD", "chemical oxygen demand (COD)"), (3, "Chemical oxygen demand (COD)", "COD")]
+
+
+def test_abbreviation_missed_in_report(tmp_path):
+    f = check(tmp_path, para("Chemical oxygen demand (COD) was high."), para("Later, the chemical oxygen demand fell."),
+              para("Chemical oxygen demand values vary."))
+    assert [(x.para, x.status) for x in f if x.item == "Abbreviation"] == [(2, "Missed"), (3, "Query Pending")]
 
 
 # ---------------------------------------------------------------- Show in Word

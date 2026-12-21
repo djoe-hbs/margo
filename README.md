@@ -6,11 +6,11 @@
 
 **A copyediting assistant for Microsoft Word that applies the Wiley ACT Guidelines (CE v6.9.1) to the chapter you have open, as tracked changes and author queries you review.**
 
-![Version](https://img.shields.io/badge/version-1.1.0-1f3a8a)
+![Version](https://img.shields.io/badge/version-1.2.0-1f3a8a)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4)
 ![Microsoft Word](https://img.shields.io/badge/Microsoft%20Word-desktop-2b579a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
-![Tests](https://img.shields.io/badge/tests-175%20passing-2e7d32)
+![Tests](https://img.shields.io/badge/tests-213%20passing-2e7d32)
 ![License](https://img.shields.io/badge/license-proprietary-b91c1c)
 
 <img src="docs/images/margo-review.png" alt="Margo pausing on a change for review, with the rule list on the left" width="860">
@@ -150,16 +150,16 @@ See the [user guide](docs/user-guide.md) for review modes, options, validation, 
 | Group | Rules | Examples |
 |---|---:|---|
 | 0 General & spelling | 6 | US/UK spelling, style-sheet word list, inclusive language, repeated words |
-| 1 Punctuation & word styles | 18 | Curly quotes, lowercase after colon, Latin abbreviations, vague cross-references |
-| 2 Numbers & units | 22 | Ranges with en dash, thin space before units, `80◦C` → `80 °C`, dates, spelling out numbers |
+| 1 Punctuation & word styles | 20 | Curly quotes, lowercase after colon, Latin abbreviations, abbreviations defined once |
+| 2 Numbers & units | 23 | Ranges with en dash, `64%-100%` → `64–100%`, thin space before units, `80◦C` → `80 °C`, dates |
 | 3 Hyphens & dashes | 6 | `non-linear` → `nonlinear`, `Michaelis–Menten`, en dash for linked items |
 | 7 Headings | 4 | Title case without end period, lone subsections, section order |
 | 8–9 Figures & tables | 15 | `Fig. 2.1` → `Figure 2.1`, part labels, captions, figures cited in order, table headings |
-| 11 Lists | 2 | Inline markers `1) 2)` → `(i) (ii)`, list punctuation |
+| 11 Lists | 3 | Inline markers `1) 2)` → `(i) (ii)`, list punctuation, run-in items in lower case |
 | 14.1 Maths & equations | 9 | Italic variables, roman words and labels, `I.d` → `I·d`, equation callouts |
 | 14.4 Chemistry | 18 | Subscripts and charges, hydrates `·`, state symbols, reaction spacing and balance |
 | 14.5 Life sciences | 4 | Italic genus and species, protected terms |
-| 15 References & citations | 24 | Author lists, `et al.` against the reference list, journal abbreviations, DOIs, duplicates |
+| 15 References & citations | 26 | Author lists, endnotes → `[n]` and a References list, journal abbreviations, DOIs |
 | Opener (style sheet) | 10 | Author line, affiliation markers and addresses, corresponding author, keywords |
 | German titles | 13 | „Anführungszeichen“, `z. B.`, decimal comma, `Abb.`/`Tab.` |
 | AI assist (Gemini) | 7 | Optional, always reviewed |
@@ -204,7 +204,7 @@ limited evidence, so expect these figures to change with other titles.
 
 ```bat
 cd act_tool
-python -m pytest tests -q          :: 175 tests, no Word needed
+python -m pytest tests -q          :: 213 tests, no Word needed
 build_exe.bat                      :: builds dist\Margo.exe
 ```
 

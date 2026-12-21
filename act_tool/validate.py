@@ -1,9 +1,9 @@
 """Validate a copyedit against the style rules and sort every finding into the rows of the report rulebook.
 
-    Correct  the edit gives the result the rule asks for (or the query was raised)
-    Missed   the rule still finds the error in the edited text
-    Wrong    the edited place still breaks, or now breaks, the rule
-    Review   a person has to decide: no rule matches the edit, or the rule is not certain enough
+    Fixed          the edit gives the result the rule asks for (or the query was raised)
+    Missed         the rule still finds the error in the edited text
+    Wrong Change   the edited place still breaks, or now breaks, the rule
+    Query Pending  a person has to decide: no rule matches the edit, or the rule is not certain enough
 
 Only reads: the document is never changed.
 """
@@ -21,7 +21,8 @@ from core import AUTO, FLAG, Ctx, apply_hits_to_text, minimal_diff
 from engine import HERE, scan_rule
 from revisions import DEL, INS, KEEP, PROPS
 
-CORRECT, MISSED, WRONG, REVIEW = "Correct", "Missed", "Wrong", "Review"
+# Labels the team uses; they appear as they are in the app and in the Excel report.
+CORRECT, MISSED, WRONG, REVIEW = "Fixed", "Missed", "Wrong Change", "Query Pending"
 STATUSES = [CORRECT, MISSED, WRONG, REVIEW]
 _RANK = {CORRECT: 0, REVIEW: 1, MISSED: 2, WRONG: 3}
 # short paragraphs are shown whole, with all their changes of one kind in one row, like the sample sheet
@@ -32,7 +33,7 @@ CONFIRM_ONLY = {"SERIAL"}
 NOT_OFFLINE = {"14.1-EQ", "14.4-EQBAL"}        # need Word's equation objects
 
 # Rules whose certainty differs from their Apply mode, from the hand-checked results (tests/test_validate.py).
-TRUSTED: set = set()
+TRUSTED: set = {"ABBR-once"}         # checked on c02 and the test cases; unsure hits still go to a person
 DOUBTFUL: set = set()
 
 
@@ -213,7 +214,7 @@ class Validator:
 
     def _certain(self, h):
         if h.rule_id in TRUSTED:
-            return True
+            return not getattr(h, "unsure", False)
         if h.rule_id in DOUBTFUL or h.query or h.mode == FLAG:
             return False
         return h.mode == AUTO and self.rules[h.rule_id].mode == AUTO

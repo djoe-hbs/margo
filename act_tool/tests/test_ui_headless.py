@@ -33,9 +33,9 @@ let AIS = {enabled:false, model:"gemini-3.5-flash-lite", models:["gemini-3.5-fla
 let conQueue = [];
 window.__pushConsole = (lines) => conQueue.push(...lines);
 window.__pending = null;
-const F = (id, status, tab, item, b, a) => ({id, status, tab, item, what:"Do it.", para:id, rule:"x", note:"", reason: status === "Review" ? "Please check" : "",
+const F = (id, status, tab, item, b, a) => ({id, status, tab, item, what:"Do it.", para:id, rule:"x", note:"", reason: status === "Query Pending" ? "Please check" : "",
   include:true, reviewed:false, before:b, after:a, track:[["The ","keep",[]],[b,"del",[]],[a,"ins",["italic"]]]});
-window.__F = [F(1,"Review","Other rules","Language edit","big","<i>large</i>"), F(2,"Review","Other rules","Spelling","colour","color"), F(3,"Correct","Case","Heading","HI","Hi")];
+window.__F = [F(1,"Query Pending","Other rules","Language edit","big","<i>large</i>"), F(2,"Query Pending","Other rules","Spelling","colour","color"), F(3,"Fixed","Case","Heading","HI","Hi")];
 const reply = (err) => ({ai: AIS, rules: rules(AIS.enabled && AIS.keys.length > 0), error: err || null});
 const api = {
   get_init: async () => ({docs:[{name:"t.docx", full:"t"}], active:"t", profiles:["p.yaml"], profile:"p.yaml",
@@ -224,10 +224,10 @@ const key = (k, target) => (target || document).dispatchEvent(new KeyboardEvent(
   boxes[1].click(); click($v('vaGo')); await sleep(1100);
   ok("runs with the chosen author", JSON.stringify(last("val_run")) === JSON.stringify(["val_run", ["Pat Lee"], null]), JSON.stringify(last("val_run")));
   const rowsV = () => document.querySelectorAll('#vaList li[data-i]').length;
-  ok("starts with the findings to review", rowsV() === 2 && document.querySelector('.va-chip.on').dataset.v === "Review", rowsV());
+  ok("starts with the findings to review", rowsV() === 2 && document.querySelector('.va-chip.on').dataset.v === "Query Pending", rowsV());
   ok("finding text is escaped", /<i>large<\/i>/.test(document.querySelector('#vaDetail .va-change').textContent), $v('vaDetail').textContent.slice(0, 80));
   key("1"); await sleep(80);
-  ok("key 1 marks Correct and moves on", JSON.stringify(last("val_update")) === JSON.stringify(["val_update", [1], {status:"Correct"}]) && rowsV() === 1 &&
+  ok("key 1 marks Fixed and moves on", JSON.stringify(last("val_update")) === JSON.stringify(["val_update", [1], {status:"Fixed"}]) && rowsV() === 1 &&
      /color/.test($v('vaDetail').textContent), JSON.stringify(last("val_update")));
   ok("validation keys don't reach the rule review", !window.__calls.slice(-3).some((c) => c[0] === "decide"));
   key("x"); await sleep(80);

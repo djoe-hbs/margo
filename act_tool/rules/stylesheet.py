@@ -37,10 +37,11 @@ def operator_spacing(ctx, rule):
 
 @handler("range_unit_once")
 def range_unit_once(ctx, rule):
-    """64%-100% -> 64–100%; 70 mV - 150 mV -> 70–150 mV."""
+    """64%-100% -> 64–100%; 70 mV - 150 mV -> 70–150 mV; 20 °C-45 °C -> 20–45 °C. A range that starts below
+    zero (−5%-10%) is left alone: "−5–10%" is hard to read."""
     hits = []
     alt = unit_alt(ctx, single=True)
-    rx = re.compile(r"(?<![\w.,])(\d+(?:\.\d+)?)\s?(%|" + alt + r")\s?[-–]\s?(\d+(?:\.\d+)?)\s?\2(?![\w−⁻])")
+    rx = re.compile(r"(?<![\w.,\-−–])(\d+(?:\.\d+)?)\s?(%|°C|" + alt + r")\s?[-‐‑–—−]\s?(\d+(?:\.\d+)?)\s?\2(?![\w−⁻])")
     for p, m in finditer(ctx, rule, rx, roles=ALL_NUM_ROLES):
         gap = "" if m.group(2) == "%" else THIN
         hits.append(mk(rule, p, m.start(), m.end(), m.group(1) + EN + m.group(3) + gap + m.group(2),
@@ -115,17 +116,45 @@ def insitu_words(ctx, rule):
             for p, m in finditer(ctx, rule, r"(?<=\b[iI]n)-(?=(?:situ|vitro|vivo)\b)|(?<=\b[eE]x)-(?=situ\b)", roles=BODY_ROLES + ["heading"])]
 
 
-def _sentence_case(ctx, text, first_kept=True):
-    """[(start, end, new)] for capitalised words that this chapter also writes in lower case."""
+def _names(ctx):
+    """Words that are names: the chapter capitalises them mid-sentence, or Margo's name lists hold them."""
+    if "names" not in ctx.cache:
+        n = set()
+        for p in ctx.snap.paras:
+            if p.role in ("text", "abstract", "list"):
+                n.update(re.findall(r"(?<=[a-z,;] )([A-Z][a-z]{2,})\b", p.text))
+        for f in ("eponyms.txt", "genera.txt"):
+            for ln in ctx.lex.list(f):
+                n.update(w.capitalize() for w in re.split(r"[\s_]+", ln) if w)
+        for ln in ctx.lex.list("trademarks.tsv"):
+            n.update(w for w in re.split(r"[\t\s]+", ln) if w[:1].isupper())
+        n.update(COUNTRIES)
+        ctx.cache["names"] = n
+    return ctx.cache["names"]
+
+
+COUNTRIES = {"Africa", "America", "Asia", "Australia", "Austria", "Belgium", "Brazil", "Britain", "Canada", "China",
+             "Denmark", "Egypt", "England", "Europe", "Finland", "France", "Germany", "Greece", "India", "Indonesia",
+             "Iran", "Ireland", "Israel", "Italy", "Japan", "Korea", "Malaysia", "Mexico", "Netherlands", "Norway",
+             "Pakistan", "Poland", "Portugal", "Russia", "Scotland", "Singapore", "Spain", "Sweden", "Switzerland",
+             "Taiwan", "Thailand", "Turkey", "Vietnam", "Wales", "English", "German", "French", "Chinese", "Indian",
+             "European", "American", "Celsius", "Kelvin", "Fahrenheit"}
+
+
+def _sentence_case(ctx, text, first_kept=True, loose=False):
+    """[(start, end, new)] for capitalised words that this chapter also writes in lower case. loose=True (tables):
+    also words the chapter never uses elsewhere, unless they are names."""
     v = _vocab(ctx)
+    names = _names(ctx) if loose else set()
     out = []
-    for m in re.finditer(r"(?<![\w\-–/.])([A-Z])([a-z]{2,})(?![\w])", text):
+    for m in re.finditer(r"(?<![\w–/.])(?<!\s-)([A-Z])([a-z]{2,})(?![\w])", text):
         before = text[:m.start()]
-        if not re.search(r"\w", before) or re.search(r"(?:[.!?:]\s*|\([a-z]\)\s*|\(?(?:Figure|Table|Fig\.)\s[\d.]+\s*)$", before):
+        if not re.search(r"\w", before) or re.search(r"(?:[.!?:]\s*|\([a-z]\)\s*|\(?(?:Figure|Table|Fig\.)\s[\d.]+\s*|[⇌→←↔=]\s*)$", before):
             continue
         if re.match(r"(?:Figures?|Tables?|Sections?|Chapters?|Eqs?)$", m.group(0)):
             continue
-        if m.group(0).lower() in v:
+        w = m.group(0)
+        if w.lower() in v or (loose and w not in names):
             out.append((m.start(1), m.end(1), m.group(1).lower()))
     return out
 
@@ -147,8 +176,35 @@ def table_case(ctx, rule):
     for p in paras(ctx, rule, roles=["table_cell"]):
         if not p.table or (p.table[1] == 1) != (want == "head"):
             continue
-        for s, e, new in _sentence_case(ctx, p.text):
+        for s, e, new in _sentence_case(ctx, p.text, loose=True):
             hits.append(mk(rule, p, s, e, new, note="table text in sentence case"))
+    return hits
+
+
+@handler("slash_space")
+def slash_space(ctx, rule):
+    """'steel / glass' -> 'steel/glass'."""
+    hits = []
+    for p, m in finditer(ctx, rule, r"(?<=[A-Za-z)])[ \u00a0\u2009]+/[ \u00a0\u2009]*(?=[A-Za-z(])|"
+                                    r"(?<=[A-Za-z)])[ \u00a0\u2009]*/[ \u00a0\u2009]+(?=[A-Za-z(])", roles=ALL_NUM_ROLES):
+        if re.search(r"(?:https?:|www\.)\S*$", p.text[:m.start()]):
+            continue
+        hits.append(mk(rule, p, m.start(), m.end(), "/", note="no spaces around the slash"))
+    return hits
+
+
+@handler("list_item_case")
+def list_item_case(ctx, rule):
+    """Run-in list items continue the sentence: '..., and (3) Drying' -> '(3) drying'. Names
+    (capitalised mid-sentence elsewhere in the chapter, or in Margo's name lists) keep their capital."""
+    names = _names(ctx)
+    hits = []
+    rx = r"(?:,|;|\band|\bor)\s+\((?:\d{1,2}|[ivx]{1,4}|[a-h])\)\s+([A-Z])([a-z]{2,})\b"
+    for p, m in finditer(ctx, rule, rx, roles=["text", "abstract", "list"]):
+        w = m.group(1) + m.group(2)
+        if w not in names and not re.search(r"[A-Z]", m.group(2)):
+            hits.append(mk(rule, p, m.start(1), m.end(1), m.group(1).lower(),
+                           note="run-in list item continues the sentence: lower case"))
     return hits
 
 

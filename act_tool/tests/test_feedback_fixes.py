@@ -32,7 +32,7 @@ def test_default_author_is_ce():
     from word_bridge import initials
     assert DEFAULT_AUTHOR == "CE"
     assert PROFILE.get("author") == "CE"
-    assert initials("CE") == "CE" and initials("Gunasekaran V") == "GV"
+    assert initials("CE") == "CE" and initials("Sample Editor") == "SE"
 
 
 # ---------------------------------------------------------------- F2 chemical equation spacing

@@ -398,10 +398,128 @@ def citation_format(ctx, rule):
             continue  # unit exponent or ionic charge
         if not re.search(r"[a-zÀ-ſ)\].,]$", before):
             continue
-        new = ("" if before.endswith(" ") else " ") + "[" + mm.group(1).replace(" ", "") + "]"
+        nums = expand_cit(mm.group(1))
+        cit = "[" + (compress(nums) if nums and sorted(set(nums)) == nums else mm.group(1).replace(" ", "")) + "]"
+        if before[-1:] in ".,;:" and not CIT_ABBR_BEFORE.search(p.text[:s]):
+            s, new = s - 1, " " + cit + before[-1]      # "production.⁹" -> "production [9]."
+        else:
+            new = ("" if before.endswith(" ") else " ") + cit
         hits.append(mk(rule, p, s, e, new, mode=CONFIRM, new_fmt=[(0, len(new), {"superscript": False})],
-                       note="superscript citation → square brackets on the line (JS: standardize)"))
+                       note="superscript citation → square brackets on the line, before the period (JS: standardize)"))
     return hits
+
+
+# ---------------------------------------------------------------- endnotes used as references (style sheet, ch. 12)
+REF_LIKE = re.compile(r"(?:\b[A-Z]\.\s?){1,3}[A-Z][\w'’\-]+.*?\b(?:1[89]|20)\d\d\b")
+
+
+def clean_note(t):
+    """Endnote text as a reference entry: drop a stray "References" heading, empty "[]", a leading number."""
+    t = t or ""
+    k = t.find("\x02")
+    if 0 <= k < 40:
+        t = t[k + 1:]                                    # the note's own number mark and anything before it
+    t = re.sub(r"\s+", " ", t.replace("\x02", "")).strip()
+    t = re.sub(r"^(?:References?\b\s*:?)?\s*(?:\[\s*\]|\[\d+\]|\d{1,3}[.)]?(?=\s))?\s*", "", t)
+    t = re.sub(r"^[\]).:,;]\s*", "", t)
+    return t.strip()
+
+
+def endnote_refs(ctx):
+    """The endnotes, if they are references (most look like 'A. B. Name, ... 2020'); else []."""
+    notes = [n for n in ctx.snap.notes if n.kind == "endnote"]
+    if not notes:
+        return []
+    like = sum(bool(REF_LIKE.search(clean_note(n.text))) for n in notes)
+    return notes if like >= 0.6 * len(notes) else []
+
+
+def current_marks(ctx):
+    """[(note, offset)] with each note's mark found in the paragraph's text as it is now: earlier rules in the same
+    run may have changed the paragraph since the document was read. A paragraph whose marks no longer match is left
+    out."""
+    out = []
+    by_para = defaultdict(list)
+    for n in ctx.snap.notes:
+        by_para[n.para].append(n)
+    for pi, ns in by_para.items():
+        pos = [k for k, c in enumerate(ctx.snap.paras[pi].text) if c == "\x02"]
+        if len(pos) == len(ns):
+            out.extend(zip(sorted(ns, key=lambda n: n.offset), pos))
+    return out
+
+
+@handler("endnote_citations")
+def endnote_citations(ctx, rule):
+    """Endnote marks that stand for references -> "[n]" on the line, before the full stop. Superscript reference
+    numbers next to them join the same brackets: "methods.3,¹⁶,¹⁷" -> "methods [3,6,7]." """
+    notes = endnote_refs(ctx)
+    if not notes:
+        return []
+    sup = defaultdict(set)
+    for pi, s, e, _ in ctx.formatted("superscript"):
+        sup[pi].update(range(s, e))
+    marks = defaultdict(dict)
+    for n, off in current_marks(ctx):
+        if n.kind == "endnote":
+            marks[n.para][off] = n.number
+    hits = []
+    for pi, mk_at in marks.items():
+        p = ctx.snap.paras[pi]
+        if p.role not in CIT_ROLES:
+            continue
+        t = p.text
+
+        def member(k):
+            return 0 <= k < len(t) and (k in mk_at or (k in sup[pi] and t[k] in "0123456789,–-"))
+
+        done = set()
+        for off in sorted(mk_at):
+            if off in done:
+                continue
+            s = off
+            while s > 0 and (member(s - 1) or (t[s - 1] == "," and member(s - 2))):
+                s -= 1
+            e = off + 1
+            while e < len(t) and (member(e) or (t[e] == "," and member(e + 1))):
+                e += 1
+            while s < off and t[s] in ",–-":
+                s += 1
+            while e > off + 1 and t[e - 1] in ",–-":
+                e -= 1
+            done.update(range(s, e))
+            seq = "".join(f",{mk_at[k]}," if k in mk_at else t[k] for k in range(s, e))
+            nums = sorted(set(expand_cit(re.sub(r",+", ",", seq).strip(","))))
+            if not nums:
+                continue
+            cit = "[" + compress(nums) + "]"
+            prev = t[s - 1] if s else ""
+            if prev in ".,;:" and not CIT_ABBR_BEFORE.search(t[:s]):
+                a, new = s - 1, " " + cit + prev
+            else:
+                a, new = s, ("" if prev in " (" or not prev else " ") + cit
+            hits.append(mk(rule, p, a, e, new, mode=CONFIRM, new_fmt=[(0, len(new), {"superscript": False})],
+                           note="endnote reference → [n] citation (style sheet: citations in square brackets)"))
+    return hits
+
+
+@handler("endnote_reference_list")
+def endnote_reference_list(ctx, rule):
+    """The endnotes, when they are references, become a numbered References list at the end of the chapter
+    (the endnote marks themselves are replaced by rule CIT-endnote)."""
+    notes = endnote_refs(ctx)
+    if not notes or any(p.role in ("reference", "ref_title") for p in ctx.snap.paras):
+        return []
+    body = [p for p in ctx.snap.paras if not p.in_table and p.role in ("text", "list", "heading", "equation")]
+    if not body:
+        return []
+    last = body[-1]
+    items = [("Ref title", "References")] + [("Refs", f"{n.number} {clean_note(n.text)}") for n in notes]
+    end = len(last.text)
+    h = mk(rule, last, end, end, None, mode=CONFIRM,
+           note=f"References list from the {len(notes)} endnotes, after the last paragraph")
+    h.append = items
+    return [h]
 
 
 def compress(nums):

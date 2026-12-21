@@ -179,6 +179,11 @@ tabs:
     what: Prefer negative superscripts to a solidus in compound units.
     rules:
     - SI-slash
+  - item: Unit symbol
+    what: After a number use the symbol, 4 mol, not 4 moles.
+    extra: true
+    rules:
+    - SI-mol
   - item: Operators (× = ±)
     what: Thin space on both sides.
     rules:
@@ -423,6 +428,12 @@ tabs:
     what: Standardize in-text citations to square brackets on the baseline, including superscript and endnote references.
     rules:
     - CIT-format
+    - CIT-endnote
+  - item: Endnotes as references
+    what: When the endnotes are the references, list them as a numbered References list at the end of the chapter.
+    extra: true
+    rules:
+    - REF-endnotes
   - item: Citation range
     what: Use an en dash for a citation range.
     rules:
@@ -745,6 +756,16 @@ tabs:
     extra: true
     rules:
     - '11.5'
+  - item: Inline list item case
+    what: A run-in list continues the sentence, so its items start in lower case.
+    extra: true
+    rules:
+    - SS-listcase
+  - item: Slash
+    what: No spaces around a slash.
+    extra: true
+    rules:
+    - SS-slash
   - item: Repeated word
     what: Delete the repeated word.
     extra: true
@@ -755,6 +776,11 @@ tabs:
     extra: true
     rules:
     - 14.5.34
+  - item: Abbreviation
+    what: Full form with the abbreviation at first use only; the abbreviation alone after that.
+    extra: true
+    rules:
+    - ABBR-once
   - item: Language edit
     what: Edit with no matching style rule.
     extra: true

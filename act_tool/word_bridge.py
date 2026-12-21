@@ -127,7 +127,7 @@ def recover_word_options(app):
 
 
 def initials(author: str) -> str:
-    """'CE' -> 'CE', 'Gunasekaran V' -> 'GV'."""
+    """'CE' -> 'CE', 'Sample Editor' -> 'SE'."""
     a = (author or "").strip()
     if re.fullmatch(r"[A-Z]{1,4}", a):
         return a
@@ -410,9 +410,57 @@ class WordBridge:
             self.snap = Snapshot(paras)
             finalize_roles(self.snap)
             self._mark_locked(paras)
+            self.snap.notes = self._notes()
             return self.snap
         finally:
             self.screen(True)
+
+    def _notes(self):
+        """Footnote and endnote reference marks that are visible (not deleted), in document order."""
+        from core import Note
+        out = []
+        starts = [m.start for m in self.maps]
+        for kind, coll in (("endnote", "Endnotes"), ("footnote", "Footnotes")):
+            try:
+                notes = list(getattr(self.doc, coll))
+            except Exception:
+                continue
+            k = 0
+            for n in notes:
+                try:
+                    a = n.Reference.Start
+                    i = bisect.bisect_right(starts, a) - 1
+                    if i < 0:
+                        continue
+                    off = self._vis_index(i, a)
+                    if off >= len(self.maps[i].text) or self.maps[i].text[off] != "\x02" or self.pos(i, off) != a:
+                        continue                         # deleted (tracked) or not in the main text
+                    k += 1
+                    out.append(Note(kind, i, off, k, (n.Range.Text or "").strip()))
+                except Exception:
+                    continue
+        return out
+
+    def append_paras(self, i, items):
+        """Add paragraphs [(style, text)] after paragraph i (tracked insertion) and shift later positions."""
+        r = self._para_range(i)
+        before = self.doc.Content.End
+        at = r.End - 1                                   # just before paragraph i's mark
+        self.doc.Range(at, at).InsertAfter("".join("\r" + t for _, t in items))
+        grown = self.doc.Content.End - before
+        pos = at + 1
+        for style, t in items:
+            p = self.doc.Range(pos, pos).Paragraphs(1)
+            if style:
+                try:
+                    p.Style = style
+                except Exception:
+                    pass                                 # the template has no such style: keep the text style
+            pos = p.Range.End
+        for m in self.maps[i + 1:]:
+            m.start += grown
+            m.end += grown
+            m.cache = {}
 
     def _mark_locked(self, paras):
         """Field results, equations and locked content controls must not be edited by text rules: Word
@@ -775,6 +823,8 @@ class WordBridge:
             if new_text is None:
                 for off, ln, props in hit.new_fmt or []:
                     self.apply_format(i, start + off, start + off + ln, props)
+        if getattr(hit, "append", None):
+            self.append_paras(i, hit.append)
         self.refresh_para(i)
         return self.maps[i].text
 

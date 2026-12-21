@@ -162,6 +162,16 @@ rules:
   mode: FLAG
   lang: any
   handler: abbrev_first_use
+- id: "ABBR-once"
+  group: "1 Punctuation & word styles"
+  act: "–"
+  title: "Abbreviations: full form once, then the abbreviation"
+  text: "Write the full form with the abbreviation at first use only: chemical oxygen demand (COD). From then on use
+    the abbreviation alone. The abstract and the main text count separately; captions, tables and headings may repeat
+    the full form."
+  mode: CONFIRM
+  lang: en
+  handler: abbrev_once
 - id: "QUOTE-SRC"
   group: "1 Punctuation & word styles"
   act: "–"
@@ -261,6 +271,30 @@ rules:
   mode: CONFIRM
   lang: any
   handler: unit_slash
+- id: "SI-mol"
+  group: "2 Numbers & units"
+  act: "App.1"
+  title: "Unit symbol mol after a number"
+  text: "After a number use the unit symbol: 4 mol of hydrogen, not 4 moles."
+  mode: CONFIRM
+  lang: en
+  handler: mol_symbol
+- id: "SS-slash"
+  group: "1 Punctuation & word styles"
+  act: "SS"
+  title: "No spaces around a slash"
+  text: "steel/glass, not steel / glass."
+  mode: CONFIRM
+  lang: any
+  handler: slash_space
+- id: "SS-listcase"
+  group: "11 Lists"
+  act: "11.5"
+  title: "Run-in list items in lower case"
+  text: "A run-in list continues the sentence: (i) washing, (ii) grinding, and (iii) drying."
+  mode: CONFIRM
+  lang: en
+  handler: list_item_case
 - id: "SI-times"
   group: "2 Numbers & units"
   act: "–"
@@ -831,6 +865,24 @@ rules:
   mode: AUTO
   lang: any
   handler: url_domain
+- id: "CIT-endnote"
+  group: "15 References & citations"
+  act: "JS"
+  title: "Endnote references → [n] citations"
+  text: "When the endnotes are the references, replace each endnote mark with its number in square brackets before the
+    full stop: methods [3,6,7]. Superscript reference numbers next to it join the same brackets (style sheet)."
+  mode: CONFIRM
+  lang: any
+  handler: endnote_citations
+- id: "REF-endnotes"
+  group: "15 References & citations"
+  act: "JS"
+  title: "References list from the endnotes"
+  text: "When the endnotes are the references, add them as a numbered References list at the end of the chapter
+    (Ref title and Refs styles). Use with “Endnote references → [n] citations”."
+  mode: CONFIRM
+  lang: any
+  handler: endnote_reference_list
 - id: "CIT-format"
   group: "15 References & citations"
   act: "JS"
@@ -912,11 +964,10 @@ rules:
   group: "2 Numbers & units"
   act: "SS"
   title: "Range with the unit given once"
-  text: "64–100%; 70–150 mV."
+  text: "64%-100% → 64–100%; 70 mV-150 mV → 70–150 mV; 20 °C-45 °C → 20–45 °C (style sheet: units not repeated)."
   mode: CONFIRM
   lang: en
   handler: range_unit_once
-  default: false
 - id: "SS-million"
   group: "2 Numbers & units"
   act: "SS"
@@ -984,20 +1035,18 @@ rules:
   group: "8–9 Figures & tables"
   act: "SS"
   title: "Column headings in sentence case"
-  text: "Table column headings in sentence case."
+  text: "Table column headings in sentence case (style sheet: table body and headings in sentence case)."
   mode: CONFIRM
   lang: en
   handler: table_case
-  default: false
 - id: "SS-cellcase"
   group: "8–9 Figures & tables"
   act: "SS"
   title: "Table body in sentence case"
-  text: "Table body text in sentence case."
+  text: "Table body text in sentence case (style sheet: table body and headings in sentence case)."
   mode: CONFIRM
   lang: en
   handler: table_case
-  default: false
   params: {part: body}
 - id: "SS-tabtime"
   group: "8–9 Figures & tables"
@@ -1175,11 +1224,10 @@ rules:
   group: "7 Headings"
   act: "SS"
   title: "No period after the heading number"
-  text: "No period after the heading number"
+  text: "No period after the heading number: 12.1 Introduction, not 12.1. Introduction (style sheet heading samples)."
   mode: CONFIRM
   lang: en
   handler: heading_number_period
-  default: false
 - id: "SS-reffont"
   group: "15 References & citations"
   act: "SS"

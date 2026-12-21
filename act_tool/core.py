@@ -29,10 +29,11 @@ class Hit:
     note: str = ""            # short explanation shown in the GUI
     ai: bool = False          # suggested by Gemini: always reviewed, never applied silently
     eq: Optional[dict] = None  # change inside a Word equation: {start, end, disp, plain, italic}
+    append: list = field(default_factory=list)  # [(style, text)] new paragraphs added after this paragraph
 
     @property
     def is_edit(self) -> bool:
-        return self.new is not None and self.new != self.old
+        return (self.new is not None and self.new != self.old) or bool(self.append)
 
 
 @dataclass
@@ -79,12 +80,23 @@ def in_locked(p, s, e) -> bool:
 @dataclass
 class Snapshot:
     paras: list
+    notes: list = field(default_factory=list)   # [Note] footnote/endnote reference marks, in document order
 
     def __iter__(self):
         return iter(self.paras)
 
     def by_role(self, *roles):
         return [p for p in self.paras if p.role in roles]
+
+
+@dataclass
+class Note:
+    """A footnote or endnote reference mark (shown as "\x02" in the paragraph text) and the note's text."""
+    kind: str                 # "endnote" | "footnote"
+    para: int
+    offset: int               # index of the "\x02" in the paragraph's visible text
+    number: int               # 1, 2, 3 ... in document order, per kind
+    text: str
 
 
 # ---------------------------------------------------------------------------

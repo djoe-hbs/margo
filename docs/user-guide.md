@@ -64,19 +64,20 @@ only reads; the document isn't changed.
 1. Open the copyedited chapter in Word and choose the title profile in ⚙ **Settings**.
 2. Click **Validate…** and tick whose tracked changes are the copyedit. Changes by anyone else count as part of the
    original text. If the changes were already accepted, choose the original file instead.
-3. Go through the findings. Those that need a decision come first.
+3. Go through the findings. Those still pending come first.
 
    | Status | Meaning |
    |---|---|
-   | **Correct** | The edit gives the result the rule asks for, or the query was raised |
-   | **Missed** | The error is still in the edited text; After shows the correction |
-   | **Wrong** | The edited place still breaks the rule, or now breaks it |
-   | **Review** | No rule matches the edit, or the rule isn't certain enough |
+   | **Fixed** | Fixed correctly: the edit gives the result the rule asks for, or the needed query was raised |
+   | **Missed** | Not fixed: the error is still in the edited text; After shows the correction |
+   | **Wrong Change** | Changed, but wrongly: the edited place still breaks the rule, or the edit introduced the error |
+   | **Query Pending** | Waiting for a decision: an author query that may be needed, an edit no style rule covers, or a case Margo isn't sure about |
 
-   <kbd>1</kbd> Correct · <kbd>2</kbd> Missed · <kbd>3</kbd> Wrong · <kbd>X</kbd> leave out · <kbd>↑</kbd>
+   <kbd>1</kbd> Fixed · <kbd>2</kbd> Missed · <kbd>3</kbd> Wrong Change · <kbd>X</kbd> leave out · <kbd>↑</kbd>
    <kbd>↓</kbd> move. **Show in Word** selects the paragraph.
 4. **Export Excel report** and choose a folder. An existing report is never overwritten. Findings you didn't decide
-   are exported as Review.
+   are exported as Query Pending. Each status has its own colour in the report, and the Status
+   cells have a drop-down list, so the team can change a status in Excel without mistyping it.
 
 ![Validation findings before export](images/margo-validate.png)
 

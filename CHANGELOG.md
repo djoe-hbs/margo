@@ -5,6 +5,45 @@ All notable changes to Margo are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Margo uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-21
+
+### Added
+- Abbreviations are written in full only once: **Abbreviations: full form once, then the abbreviation** (Ask). The
+  first mention gets the full form with the abbreviation, for example `chemical oxygen demand (COD)`, and later
+  full forms or repeated definitions become `COD`. Plurals (`MMOs`) and hyphenated full forms are handled. The
+  abstract and the main text count separately; headings, captions, tables, acknowledgments and references are left
+  alone. In the validation report these appear under Other rules › Abbreviation.
+
+  A full form written before the first abbreviation gets the abbreviation added, and "chemical oxygen demand COD"
+  (no parentheses) becomes `chemical oxygen demand (COD)` at first use and `COD` after that.
+- Endnotes used as references (style sheet): **Endnote references → [n] citations** replaces each endnote mark
+  with its number in square brackets before the full stop, joining nearby superscript reference numbers
+  (`methods.3,¹⁶,¹⁷` → `methods [3,6,7].`), and **References list from the endnotes** adds them as a numbered
+  list (Ref title and Refs styles) at the end of the chapter. Endnotes that are ordinary notes are left alone.
+- **Unit symbol mol after a number** (`4 moles` → `4 mol`), **No spaces around a slash**
+  (`steel / glass` → `steel/glass`) and **Run-in list items in lower case** (`and (iii) Drying` →
+  `and (iii) drying`).
+
+### Changed
+- Validation statuses are now **Fixed**, **Missed**, **Wrong Change** and **Query Pending** (were Correct, Missed,
+  Wrong and Review), in the app and in the Excel report. Each status has its own colour, the Summary tab explains
+  each one, and the Status cells in the report offer the four statuses as a drop-down list.
+- On by default now, after checking them on chapters 2 and 12: **Range with the unit given once**
+  (`64%-100%` → `64–100%`, `20 °C-45 °C` → `20–45 °C`; an em dash between the values is accepted too, and a range
+  starting below zero is left alone), **No period after the heading number** (`12.1. Introduction` →
+  `12.1 Introduction`), and table headings and table text in sentence case.
+- Table text in sentence case also lowercases words the chapter uses nowhere else (`Resistance to Corrosion` →
+  `Resistance to corrosion`) unless they are names, and the second part of a hyphenated word
+  (`Plant-Based` → `Plant-based`). A capital after an arrow is kept.
+
+### Fixed
+- An abbreviation used one mention before its definition is no longer accepted as defined.
+- A hyphen set in superscript is changed to a minus sign: `8e-` → `8e−`.
+- Superscript citations after a full stop or comma go before it: `production.⁹` → `production [9].` (was
+  `production. [9]`). Runs of numbers are shortened: `[10,20–23]`.
+- Prefixes in title-case headings are closed up: `(Non-Thermal)` → `(Nonthermal)`, not `(Non-thermal)`.
+- US spelling: `favouring` → `favoring`, and `by-product` → `byproduct` (Merriam-Webster).
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
@@ -118,6 +157,7 @@ Changes from a reviewer's feedback on a sample chapter.
   tracked changes and `AU:` queries, with Auto, Ask and Query modes, title profiles, CSV run logs and a
   standalone `Margo.exe`.
 
+[1.2.0]: #120---2026-12-21
 [1.1.0]: #110---2026-12-18
 [1.0.5]: #105---2026-12-16
 [1.0.4]: #104---2026-12-15
