@@ -137,6 +137,17 @@ def table_snap(cells):
                      for i, (r, t) in enumerate(cells)])
 
 
+def test_table_heading_keeps_capital_in_parentheses():
+    snap = table_snap([(1, "Spray Drying (Conventional Method)"), (2, "Low Cost (Typical Plants)")])
+    ctx = Ctx(snap, PROFILE, LEX)
+    out = {h.para: [] for rid in ("SS-headcase", "SS-cellcase") for h in scan_rule(RULES[rid], ctx)}
+    for rid in ("SS-headcase", "SS-cellcase"):
+        for h in scan_rule(RULES[rid], ctx):
+            out[h.para].append(h)
+    got = {i: apply_hits_to_text(snap.paras[i].text, hs) for i, hs in out.items()}
+    assert got == {1: "Spray drying (Conventional method)", 2: "Low cost (typical plants)"}
+
+
 def test_table_text_sentence_case():
     snap = table_snap([(1, "Plant-Based H2 Storage"), (2, "Water Source"), (3, "Resistance to Corrosion"),
                        (4, "Plants in Germany"), (5, "Oxidised species ⇌ Reduced species")])

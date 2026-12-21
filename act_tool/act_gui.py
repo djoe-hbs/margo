@@ -1,4 +1,4 @@
-"""Margo 1.2.0 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
+"""Margo 1.2.1 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
 that is open right now, as tracked changes, pausing for the user's validation where needed.
 
     python act_gui.py

@@ -5,6 +5,12 @@ All notable changes to Margo are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Margo uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-21
+
+### Changed
+- Table headings in sentence case keep the capital of the first word inside parentheses:
+  `Spray Drying (Conventional Method)` → `Spray drying (Conventional method)`. Table text is unchanged.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added
@@ -157,6 +163,7 @@ Changes from a reviewer's feedback on a sample chapter.
   tracked changes and `AU:` queries, with Auto, Ask and Query modes, title profiles, CSV run logs and a
   standalone `Margo.exe`.
 
+[1.2.1]: #121---2026-12-21
 [1.2.0]: #120---2026-12-21
 [1.1.0]: #110---2026-12-18
 [1.0.5]: #105---2026-12-16

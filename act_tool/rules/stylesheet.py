@@ -141,9 +141,10 @@ COUNTRIES = {"Africa", "America", "Asia", "Australia", "Austria", "Belgium", "Br
              "European", "American", "Celsius", "Kelvin", "Fahrenheit"}
 
 
-def _sentence_case(ctx, text, first_kept=True, loose=False):
+def _sentence_case(ctx, text, first_kept=True, loose=False, keep_paren=False):
     """[(start, end, new)] for capitalised words that this chapter also writes in lower case. loose=True (tables):
-    also words the chapter never uses elsewhere, unless they are names."""
+    also words the chapter never uses elsewhere, unless they are names. keep_paren=True (table headings): the first
+    word inside parentheses keeps its capital, "Steam reforming (Conventional)" (user's house style)."""
     v = _vocab(ctx)
     names = _names(ctx) if loose else set()
     out = []
@@ -154,6 +155,8 @@ def _sentence_case(ctx, text, first_kept=True, loose=False):
         if re.match(r"(?:Figures?|Tables?|Sections?|Chapters?|Eqs?)$", m.group(0)):
             continue
         w = m.group(0)
+        if keep_paren and before.endswith("("):
+            continue
         if w.lower() in v or (loose and w not in names):
             out.append((m.start(1), m.end(1), m.group(1).lower()))
     return out
@@ -176,7 +179,7 @@ def table_case(ctx, rule):
     for p in paras(ctx, rule, roles=["table_cell"]):
         if not p.table or (p.table[1] == 1) != (want == "head"):
             continue
-        for s, e, new in _sentence_case(ctx, p.text, loose=True):
+        for s, e, new in _sentence_case(ctx, p.text, loose=True, keep_paren=want == "head"):
             hits.append(mk(rule, p, s, e, new, note="table text in sentence case"))
     return hits
 
