@@ -304,6 +304,9 @@ def fold(ctx, rule):
 
 
 # ---------------------------------------------------------------- 2.14 number at start of sentence
+LARGE_AFTER = re.compile(r"[\s\u00a0\u2009\u202f]+(?:million|billion|trillion)\b", re.I)
+
+
 @handler("number_sentence_start")
 def number_sentence_start(ctx, rule):
     hits = []
@@ -311,6 +314,8 @@ def number_sentence_start(ctx, rule):
     rx = re.compile(r"(?:(?<=^)|(?<=[.!?]\s))(\d+(?:[.,]\d+)?)(?=\s)")
     for p, m in finditer(ctx, rule, rx, roles=["text", "abstract", "list", "fig_caption", "table_caption"]):
         n = m.group(1)
+        if LARGE_AFTER.match(p.text, m.end()):
+            continue                  # "8 billion people": numerals with million / billion (style sheet)
         if ABBR_BEFORE.search(p.text[:m.start()]):
             continue                  # "Fig. 2.6 shows": the full stop belongs to an abbreviation
         nxt = p.text[m.end():m.end() + 12]
@@ -433,6 +438,8 @@ def spell_out_numbers(ctx, rule):
             continue
         if re.match(r"[\s  ]*(?:(?:" + alt + r")\b|(?:h|d|s|wk|mo|yr)\b|%|°|times\b|×|x\b|to\s+\d|and\s+\d|or\s+\d|[–-]\s?\d)", after):
             continue
+        if LARGE_AFTER.match(p.text, m.end()):
+            continue                  # 8 billion (style sheet: numerals with million / billion)
         if measurement_follows(p.text, m.end()) or chem_context(p.text, m.start(), m.end()) or \
                 value_before(p.text, m.start()):
             continue

@@ -190,11 +190,21 @@ rules:
   handler: color_refs
 
 # ---------------------------------------------------------------- 2 Numbers & units
+- id: "SS-million"
+  group: "2 Numbers & units"
+  act: "SS"
+  title: "Large numbers: numerals with million / billion"
+  text: "Large numbers as a numeral with million or billion, not spelled out, also at the start of a sentence:
+    2,010,000 → 2.01 million; 8,000,000,000 → 8 billion; Eight billion people → 8 billion people (style sheet)."
+  mode: CONFIRM
+  lang: en
+  handler: millions
 - id: "2.14"
   group: "2 Numbers & units"
   act: "2.14"
   title: "Number starting a sentence"
-  text: "Spell out any number that begins a sentence. Reword sentences that begin with awkwardly large numbers."
+  text: "Spell out any number that begins a sentence. Reword sentences that begin with awkwardly large numbers.
+    A number with million or billion stays a numeral: 8 billion people (style sheet)."
   mode: CONFIRM
   lang: en
   handler: number_sentence_start
@@ -969,15 +979,6 @@ rules:
   mode: CONFIRM
   lang: en
   handler: range_unit_once
-- id: "SS-million"
-  group: "2 Numbers & units"
-  act: "SS"
-  title: "Use million / billion"
-  text: "2.01 million."
-  mode: CONFIRM
-  lang: en
-  handler: millions
-  default: false
 - id: "SS-times"
   group: "2 Numbers & units"
   act: "SS"

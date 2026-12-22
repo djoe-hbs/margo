@@ -49,17 +49,80 @@ def range_unit_once(ctx, rule):
     return hits
 
 
+_SCALE = {"million": 10 ** 6, "billion": 10 ** 9, "trillion": 10 ** 12}
+_SEP = "[,\u00a0\u2009\u202f ]"
+_NUM = r"(\d{1,3}(?:" + _SEP + r"\d{3}){2,4}|\d{7,15})"
+_LB, _LA = r"(?<![\w.,/\-–#])", r"(?![\d,]|\.\d|[\-/–]\d)"
+# 2,010,000 / 2 010 000 / 2010000 (not part of an ID, a DOI, a decimal or a citation)
+_BIG = re.compile(_LB + _NUM + _LA)
+_BIG_RANGE = re.compile(_LB + _NUM + r"\s?[-‐‑–]\s?" + _NUM + _LA)
+_ID_BEFORE = re.compile(r"(?:No\.|Nos?\b|Number|ID|ISBN|ISSN|CAS|DOI|doi|[Pp]atent|GAP|Project|DST|grant|"
+                        r"[Aa]ccession|https?://\S*|www\.\S*)\W{0,3}$")
+_SMALL = (r"(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s](?:one|two|three|four|five|six|seven|"
+          r"eight|nine))?|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|ten|one|two|"
+          r"three|four|five|six|seven|eight|nine)")
+_WORDS_BIG = re.compile(r"(?<![\w-])((?:(?:one|two|three|four|five|six|seven|eight|nine)\s+hundred"
+                        r"(?:\s+(?:and\s+)?" + _SMALL + r")?)|" + _SMALL + r")(\s+and\s+a\s+half)?\s+"
+                        r"(million|billion|trillion)\b(?!-)", re.I)
+
+
+def _words_value(w):
+    """'twenty-five' -> 25, 'two hundred and fifty' -> 250."""
+    vals = {x: n for n, x in enumerate(NUM_WORDS)}
+    vals.update({x: 10 * n for n, x in enumerate(["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy",
+                                                     "eighty", "ninety"]) if x})
+    total = cur = 0
+    for t in re.split(r"[\s-]+", w.lower()):
+        if t == "and":
+            continue
+        if t == "hundred":
+            cur *= 100
+        else:
+            cur += vals[t]
+    return total + cur
+
+
+def _scaled(n):
+    """2010000 -> '2.01 million'; None if it needs more than two decimals (an exact count: left alone)."""
+    if n < 10 ** 6:
+        return None
+    word = "trillion" if n >= 10 ** 12 else "billion" if n >= 10 ** 9 else "million"
+    q = n / _SCALE[word]
+    if round(q, 2) != q:
+        return None
+    return f"{q:.2f}".rstrip("0").rstrip("."), word
+
+
 @handler("millions")
 def millions(ctx, rule):
-    hits = []
-    for p, m in finditer(ctx, rule, r"(?<![\w.,])(\d{1,3}(?:[, \u2009]\d{3}){2,3})(?![\d,]|\.\d)", roles=PROSE):
-        n = int(re.sub(r"\D", "", m.group(1)))
-        word, div = ("billion", 10 ** 9) if n >= 10 ** 9 else ("million", 10 ** 6)
-        q = n / div
-        if n < 10 ** 6 or round(q, 2) != q:
+    """Large numbers as a numeral with million / billion: 2,010,000 -> 2.01 million; 8,000,000,000 -> 8 billion;
+    eight billion -> 8 billion (also at the start of a sentence); 2,000,000-3,000,000 -> 2–3 million."""
+    hits, done = [], set()
+
+    def skip(p, m):
+        before = p.text[:m.start()]
+        if _ID_BEFORE.search(before) or re.search(r"\[[^\]]*$", before):
+            return True
+        # an ungrouped code such as a patent number: US 7123456, EP1234567
+        return m.group(1).isdigit() and re.search(r"[A-Z]{2}\s?$", before)
+
+    for p, m in finditer(ctx, rule, _BIG_RANGE, roles=PROSE):
+        a, b = (_scaled(int(re.sub(r"\D", "", g))) for g in m.groups())
+        if a and b and a[1] == b[1] and not skip(p, m):
+            hits.append(mk(rule, p, m.start(), m.end(), f"{a[0]}{EN}{b[0]} {a[1]}",
+                           note="numerals with million / billion; range: word once"))
+            done.add((p.idx, m.start(), m.end()))
+    for p, m in finditer(ctx, rule, _BIG, roles=PROSE):
+        if any(i == p.idx and s <= m.start() < e for i, s, e in done) or skip(p, m):
             continue
-        hits.append(mk(rule, p, m.start(), m.end(), f"{q:.2f}".rstrip("0").rstrip(".") + " " + word,
-                       note="use million / billion"))
+        sc = _scaled(int(re.sub(r"\D", "", m.group(1))))
+        if sc:
+            hits.append(mk(rule, p, m.start(), m.end(), f"{sc[0]} {sc[1]}", note="numerals with million / billion"))
+    for p, m in finditer(ctx, rule, _WORDS_BIG, roles=PROSE):
+        n = _words_value(m.group(1)) + (0.5 if m.group(2) else 0)
+        num = str(int(n)) if n == int(n) else str(n)
+        hits.append(mk(rule, p, m.start(), m.end(), f"{num} {m.group(3).lower()}",
+                       note="numerals with million / billion, not words (also at the start of a sentence)"))
     return hits
 
 

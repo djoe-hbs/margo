@@ -245,3 +245,26 @@ def test_docx_reader_finds_endnotes(tmp_path):
 def test_german_rules_inactive_for_english_title():
     ok, _ = RULES["1.24a"].applicable(PROFILE)
     assert not ok
+
+
+@pytest.mark.parametrize("src, exp", [
+    ("The plant treats 2,010,000 litres a year.", "The plant treats 2.01 million litres a year."),
+    ("The world population is 8,000,000,000 people.", "The world population is 8 billion people."),
+    ("Eight billion people live on Earth.", "8 billion people live on Earth."),
+    ("About twenty-five million were stored.", "About 25 million were stored."),
+    ("Some two hundred and fifty million cells; two and a half billion euros.",
+     "Some 250 million cells; 2.5 billion euros."),
+    ("It rose from 2,000,000-3,000,000 units.", "It rose from 2–3 million units."),
+    ("It held 2\u2009010\u2009000 cells.", "It held 2.01 million cells."),
+    ("It held 2 345 678 cells, an exact count.", "It held 2 345 678 cells, an exact count."),
+    ("Patent US 7123456 and grant No. 12,000,000.", "Patent US 7123456 and grant No. 12,000,000."),
+    ("One in a million; a million thanks; millions of cells.", "One in a million; a million thanks; millions of cells."),
+])
+def test_large_numbers_with_million_or_billion(src, exp):
+    assert run("SS-million", src) == exp
+
+
+@pytest.mark.parametrize("rule_id", ["2.14", "2.15-spell"])
+def test_numbers_with_million_or_billion_stay_numerals(rule_id):
+    text = "8 billion people live here. The 2.01 million cells and 3 million tonnes stayed."
+    assert run(rule_id, text) == text

@@ -1,5 +1,5 @@
 @echo off
-REM Margo 1.2.2 - open the chapter in Word first, then double-click this file.
+REM Margo 1.2.3 - open the chapter in Word first, then double-click this file.
 cd /d "%~dp0"
 python -c "import webview, win32com, yaml" 2>nul || pip install pywebview pywin32 pyyaml
 start "" pythonw act_gui.py

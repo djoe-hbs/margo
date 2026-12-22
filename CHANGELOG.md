@@ -5,6 +5,17 @@ All notable changes to Margo are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Margo uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] - 2026-12-22
+
+### Changed
+- **Large numbers: numerals with million / billion** (Ask) is now on and runs before the other number rules:
+  `2,010,000` → `2.01 million`, `8,000,000,000` → `8 billion`, `2,000,000-3,000,000` → `2–3 million`. Spelled-out
+  large numbers become numerals too, also at the start of a sentence: `Eight billion people` → `8 billion people`,
+  `twenty-five million` → `25 million`, `two and a half billion` → `2.5 billion`. Exact counts that would need
+  more than two decimals (`2 345 678`), ID and patent numbers, and phrases such as `a million` are left alone.
+- **Number starting a sentence** and **Spell out one through nine** leave a number with million or billion as
+  a numeral (`8 billion people`).
+
 ## [1.2.2] - 2026-12-22
 
 ### Changed
@@ -171,6 +182,7 @@ Changes from a reviewer's feedback on a sample chapter.
   tracked changes and `AU:` queries, with Auto, Ask and Query modes, title profiles, CSV run logs and a
   standalone `Margo.exe`.
 
+[1.2.3]: #123---2026-12-22
 [1.2.2]: #122---2026-12-22
 [1.2.1]: #121---2026-12-21
 [1.2.0]: #120---2026-12-21

@@ -1,4 +1,4 @@
-// Margo 1.2.2 – front end (pywebview js_api bridge)
+// Margo 1.2.3 – front end (pywebview js_api bridge)
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // make invisible characters visible in previews

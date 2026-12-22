@@ -671,7 +671,7 @@ tabs:
     rules:
     - 2.15-spell
   - item: Millions
-    what: Use million / billion.
+    what: 'Numerals with million / billion, not words: 2.01 million, 8 billion; also at the start of a sentence.'
     rules:
     - SS-million
   - item: -fold
@@ -722,7 +722,7 @@ tabs:
     rules:
     - '2.12'
   - item: Number at sentence start
-    what: Spell out a number at the start of a sentence. Reword if the number is awkwardly large.
+    what: Spell out a number at the start of a sentence. Reword if the number is awkwardly large. A number with million or billion stays a numeral.
     rules:
     - '2.14'
 - tab: Other rules
