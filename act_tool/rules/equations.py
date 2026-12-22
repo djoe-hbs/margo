@@ -194,6 +194,50 @@ def eq_style(ctx, rule):
     return hits
 
 
+# ------------------------------------------------------------------ line breaks in long displayed equations
+OPERATORS = "=<>+\u2212\u00d7-\u2264\u2265\u2248\u2260\u00b1"
+
+
+def next_break(points):
+    """Where the first badly placed line break should go instead.
+
+    points, in order: {"pos", "x", "y", "op": operation symbol outside brackets and fractions, "bracket": it follows a
+    closing bracket, "unary": it follows another symbol, "starts": it is the first thing on its line}; the last point
+    is the end of the equation. Returns the point to break before, or None if all is well or there is no good place."""
+    left = min((q["x"] for q in points), default=0)
+    width = max((q["x"] for q in points), default=0) - left
+    line = 0
+    for i in range(1, len(points)):
+        a, b = points[i - 1], points[i]
+        if b["x"] >= a["x"] and abs(b["y"] - a["y"]) <= 5:
+            continue
+        # a new line begins at or before b
+        good = b["starts"] and b["op"]
+        if not (good and b["bracket"]):
+            here = [q for q in points[line:i] if q["op"] and not q["unary"] and not q["starts"]]
+            best = [q for q in here if q["bracket"] and q["x"] - left >= .35 * width]
+            if best:
+                return best[-1]
+            if not good:
+                late = [q for q in here if q["x"] - left >= .35 * width]
+                if late:
+                    return late[-1]
+        line = i
+    return None
+
+
+@handler("eq_breaks")
+def eq_breaks(ctx, rule):
+    hits = []
+    for eq in ctx.long_equations():
+        p = ctx.snap.paras[eq["para"]]
+        h = mk(rule, p, eq["s"], max(eq["e"], eq["s"]), None,
+               note="Equation \u2013 line break before an operation symbol (Word doesn't track this)")
+        h.eq = eq
+        hits.append(h)
+    return hits
+
+
 def _elements(text):
     """Element-like symbols in a reaction side: (known element symbols, unknown capitals)."""
     known, unknown = [], []

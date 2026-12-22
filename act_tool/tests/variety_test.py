@@ -247,7 +247,7 @@ def b_german(app, doc):
 
 
 def b_big(app, doc):
-    doc.Content.Text = "\r".join(EN[i % len(EN)] for i in range(1500))
+    doc.Content.Text = "\r".join(EN[i % len(EN)] for i in range(int(os.environ.get("BIG", 1500))))
 
 
 def b_empty(app, doc):
@@ -371,6 +371,18 @@ def build(app, name):
     return doc, path
 
 
+def settle(doc, verb):
+    """Reject or accept Margo's changes. Word needs about a second to find a revision by number in a long document,
+    so all at once when there are no others."""
+    if len(margo_revisions(doc)) == doc.Revisions.Count:
+        getattr(doc.Revisions, verb + "All")()
+        return
+    for k in range(doc.Revisions.Count, 0, -1):
+        rv = doc.Revisions(k)
+        if rv.Author == AUTHOR:
+            getattr(rv, verb)()
+
+
 def check_variant(app, runner, name):
     problems, notes = [], []
     _, profile, fmt = VARIANTS[name]
@@ -422,10 +434,7 @@ def check_variant(app, runner, name):
             shutil.copy2(path, run_copy)
         if name == "protected_tracked_only":
             doc.Unprotect("")
-        for k in range(doc.Revisions.Count, 0, -1):
-            rv = doc.Revisions(k)
-            if rv.Author == AUTHOR:
-                rv.Reject()
+        settle(doc, "Reject")
         for c in [c for c in doc.Comments if c.Author == AUTHOR]:
             c.Delete()
         text1 = final_text(doc)
@@ -449,10 +458,7 @@ def check_variant(app, runner, name):
             try:
                 if name == "protected_tracked_only":
                     d2.Unprotect("")
-                for k in range(d2.Revisions.Count, 0, -1):
-                    rv = d2.Revisions(k)
-                    if rv.Author == AUTHOR:
-                        rv.Accept()
+                settle(d2, "Accept")
                 if name == "protected_tracked_only":
                     d2.Protect(0, True, "")
                 st2 = structure(d2)
@@ -495,10 +501,7 @@ def main():
     import win32com.client
     pythoncom.CoInitialize()
     os.makedirs(OUT, exist_ok=True)
-    try:
-        app = win32com.client.GetActiveObject("Word.Application")
-    except Exception:
-        app = win32com.client.Dispatch("Word.Application")
+    app = __import__("private_word").start(3600)
     app.Visible = True
     names = sys.argv[1:] or list(VARIANTS)
     from runner import Runner

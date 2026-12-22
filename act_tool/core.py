@@ -29,7 +29,8 @@ class Hit:
     note: str = ""            # short explanation shown in the GUI
     ai: bool = False          # suggested by Gemini: always reviewed, never applied silently
     eq: Optional[dict] = None  # change inside a Word equation: {start, end, disp, plain, italic}
-    append: list = field(default_factory=list)  # [(style, text)] new paragraphs added after this paragraph
+    append: list = field(default_factory=list)  # [(style, text[, (length, props) for its start])] new paragraphs after this one
+    before: bool = False      # put the new paragraphs before this one instead (nothing can follow a table's last cell)
 
     @property
     def is_edit(self) -> bool:
@@ -180,13 +181,15 @@ def finalize_roles(snap: Snapshot) -> None:
 # ---------------------------------------------------------------------------
 class Ctx:
     def __init__(self, snapshot: Snapshot, profile: dict, lex, font: Optional[Callable] = None,
-                 formatted: Optional[Callable] = None, equations: Optional[Callable] = None):
+                 formatted: Optional[Callable] = None, equations: Optional[Callable] = None,
+                 long_equations: Optional[Callable] = None):
         self.snap = snapshot
         self.profile = profile
         self.lex = lex
         self._font = font
         self._formatted = formatted
         self._equations = equations
+        self._long_equations = long_equations
         self.cache: dict = {}
 
     def equations(self) -> list:
@@ -196,6 +199,10 @@ class Ctx:
         if "equations" not in self.cache:
             self.cache["equations"] = self._equations()
         return self.cache["equations"]
+
+    def long_equations(self) -> list:
+        """Displayed equations that run over more than one line and could break at a better place (Word only)."""
+        return self._long_equations() if self._long_equations else []
 
     def formatted(self, prop: str) -> list:
         """All spans with a given character property set: [(para_idx, start, end, props)].

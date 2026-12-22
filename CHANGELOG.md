@@ -5,6 +5,71 @@ All notable changes to Margo are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Margo uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [1.3.0] - 2026-12-22
+
+### Added
+- **Ask for a change** (experimental, needs a Gemini key): describe in your own words what should be changed or checked.
+  Gemini writes a small search script that Margo tests and runs, or reads the text and suggests edits or gives advice.
+  You see every place first and tick the ones you want; they are applied as tracked changes and queries and appear in
+  the review list. Only your request is sent to Google. If Gemini has to read the chapter, Margo says how much and asks
+  first. **Keep as a rule** saves a script under **My rules**, where it works in every chapter without Gemini.
+- **Words derived from scientific names** (ACT 14.5.12): roman and lower case, for example `Feline` → `feline`, `Streptococcal
+  infection` → `streptococcal infection`, `Ostracods` → `ostracods`. The capital stays at the start of a sentence, in headings and in
+  names. The words are in `lexicons/derived_taxa.tsv`; forms of families named in the chapter are found as well.
+- **Unit conversions in tables** (ACT 9.12): a conversion in a column heading, cell or caption, such as `1 cal = 4.184 J`, moves to
+  a table footnote with a raised letter at the unit: `ᵃ To convert J to cal, divide by 4.184.` A conversion that is already in
+  a table note only gets the missing letter. If the unit isn't found in the table, Margo adds a query.
+- **Line breaks in long displayed equations**: an equation that runs over the line now breaks before =, <, >, +, −, × after a
+  bracket, not inside brackets or fractions. Equations that fit on one line, in table cells, and chemical reactions are left alone. Word doesn't track these breaks, but
+  **Reject** and **Undo** in the review list work for them.
+- **Review afterwards**, the new default: Margo applies everything without stopping, then lists every change with its
+  page, the rule, and the old and new text. **Go to page** shows it in Word, **Accept** keeps the tracked change, and
+  **Reject** puts the original text back or deletes the query. **Accept all** and **Reject all** work on the list
+  shown; click a rule's title to see only that rule. **Ask when unsure** and **Ask for every change** still stop
+  during the run.
+- **Edit** in the review list: write your own wording for a change, or reword a query to the author. Margo updates the
+  tracked change or the comment in Word. Rejected items can be edited too, which brings them back.
+- Changes of the same rule are stacked in the review list. A stack shows what it changes and how often (for example
+  `colour → color ×61`), can be accepted or rejected as a whole, and fans out to look at each change. A button switches
+  back to the order of the text.
+- **Undo** for every decision in the review list, from the message at the bottom or with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Rejected
+  changes, queries and edits are put back in the Word document too, except
+  equations and changes that mix wording with formatting; the card says so.
+- **Focus** (<kbd>F</kbd>) reviews one change at a time with the whole sentence: <kbd>→</kbd> accepts, <kbd>←</kbd> rejects,
+  <kbd>↓</kbd> leaves it for later. You don't have to wait for Word between decisions.
+- A ring shows how many changes and queries are reviewed.
+- <kbd>Ctrl</kbd>+<kbd>K</kbd> finds any rule, command or setting.
+- Review with the keyboard: arrow keys move between cards, <kbd>A</kbd> accepts, <kbd>R</kbd> rejects, <kbd>E</kbd> edits and
+  <kbd>G</kbd> goes to the page.
+- Animations and short interaction sounds. Both can be turned off in **Settings**, and the speaker button mutes the
+  sounds. Margo also follows Windows' setting for animation effects.
+- A sidebar with the rule categories, grouped into Text, Structure and Subjects, with the number of matches after a
+  preview. It collapses to icons, and does so by itself in small windows. **Validate a copyedit**, **Settings** and
+  the title profile are at the bottom.
+- Rule filters: click **Auto**, **Ask** or **Query** to see only those rules. After a preview, **Matches** shows only
+  the rules that found something.
+- The **changes**, **queries**, **skipped**, **accepted** and **rejected** boxes switch between lists.
+- Each rule shows a one-line description in the list; the **i** button still opens the full text.
+
+### Changed
+- **Review afterwards** replaces **Don't ask**. In this mode Gemini suggestions are applied too, and marked in the list.
+- New look with depth: raised buttons, inset fields, and new colours in light and dark mode (blue for actions, orange for
+  attention, plum for queries, green for accepted, red for rejected).
+- **Reject all** works by holding the button down, so it can't be clicked by accident.
+- The Apply button opens into the progress bar, which shows the percentage.
+- Windows no longer goes to sleep in the middle of a run.
+- **Preview**, **Apply**, the progress bar and **Stop** are in a bar at the bottom that is always visible.
+- The category list is more compact: all categories fit in the default window, and the heading of an open category
+  stays in view while its rules scroll.
+- Small windows keep the two columns side by side, and the list of results has more room.
+
+### Fixed
+- A picture placed in a line of text with a space on both sides was deleted by the rule "No spaces around a slash".
+- The list of results kept only the latest 250 entries, fewer than the counters showed.
+- Margo could report that Word was not running after Windows had cleaned up temporary files.
+
 ## [1.2.3] - 2026-12-22
 
 ### Changed
@@ -182,6 +247,7 @@ Changes from a reviewer's feedback on a sample chapter.
   tracked changes and `AU:` queries, with Auto, Ask and Query modes, title profiles, CSV run logs and a
   standalone `Margo.exe`.
 
+[1.3.0]: #130---2026-12-22
 [1.2.3]: #123---2026-12-22
 [1.2.2]: #122---2026-12-22
 [1.2.1]: #121---2026-12-21

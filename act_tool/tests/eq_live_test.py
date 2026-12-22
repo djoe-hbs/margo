@@ -37,11 +37,12 @@ def leaves(bridge):
 
 
 def main():
+    import word_bridge  # noqa: F401  (first: it sets the folder for the generated Word wrappers)
     import pythoncom
     import win32com.client
     pythoncom.CoInitialize()
     os.makedirs(OUT, exist_ok=True)
-    app = win32com.client.GetActiveObject("Word.Application")
+    app = __import__("private_word").start(100)
     doc = app.Documents.Add()
     path = os.path.join(OUT, "equations.docx")
     fails = []

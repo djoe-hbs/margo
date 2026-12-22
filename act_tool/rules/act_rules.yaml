@@ -488,6 +488,14 @@ rules:
   mode: AUTO
   lang: en
   handler: time_units_tables
+- id: "9.12"
+  group: "8–9 Figures & tables"
+  act: "9.12"
+  title: "Unit conversions in a table footnote linked to the unit"
+  text: "Unit conversions are given in footnotes referenced to the units in the column heads or in the table body, e.g. “ᵃ To convert J to cal, divide by 4.184.”"
+  mode: CONFIRM
+  lang: en
+  handler: table_conversions
 
 # ---------------------------------------------------------------- 11 Lists
 - id: "11.5"
@@ -541,6 +549,15 @@ rules:
   lang: any
   roles: all
   handler: eq_style
+- id: "14-EQBREAK"
+  group: "14.1 Maths & equations"
+  act: "14.2"
+  title: "Line breaks in long displayed equations"
+  text: "If a displayed equation has to run over more than one line, it breaks before an operation symbol (=, <, >, +, −, ×) that follows a bracket. Fractions, matrices and expressions inside brackets are not broken if it can be avoided. Equations that fit on one line, equations in table cells and chemical reactions are left alone. Word doesn't track line breaks in equations; Reject in the review list removes them."
+  mode: CONFIRM
+  lang: any
+  roles: all
+  handler: eq_breaks
 - id: "14.4-EQBAL"
   group: "14.4 Chemistry"
   act: "14.4.1"
@@ -730,6 +747,14 @@ rules:
   lang: any
   handler: genus_abbreviation
   default: false
+- id: "14.5.12"
+  group: "14.5 Life sciences & protected terms"
+  act: "14.5.12"
+  title: "Words derived from genus and higher names: roman, lower case"
+  text: "Adjectives and nouns derived from genus names are roman and start with a small letter; the same applies to words derived from higher groups: Felis → feline, Libellula → libellulids, Streptococcus → streptococcal infection, Ostracoda → ostracods, Cactaceae → cacti. The capital stays at the start of a sentence, in headings and in names (Feline Research Trust)."
+  mode: AUTO
+  lang: en
+  handler: derived_taxa
 - id: "14.5.34"
   group: "14.5 Life sciences & protected terms"
   act: "14.5.34–35"

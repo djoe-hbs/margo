@@ -30,10 +30,7 @@ def main():
     stamp = time.strftime("%Y%m%d_%H%M%S")
     work = os.path.join(out_dir, f"{os.path.splitext(os.path.basename(a.input))[0]}_live_{stamp}.docx")
     shutil.copy2(a.input, work)
-    try:
-        app = win32com.client.GetActiveObject("Word.Application")
-    except Exception:
-        app = win32com.client.Dispatch("Word.Application")
+    app = __import__("private_word").start(1500)
     app.Visible = True
     doc = app.Documents.Open(work)
     doc.Activate()

@@ -266,11 +266,7 @@ def run_live(only=None):
     pythoncom.CoInitialize()
     paths = build_all()
     from runner import Runner
-    app = win32com.client.Dispatch("Word.Application") if False else None
-    try:
-        app = win32com.client.GetActiveObject("Word.Application")
-    except Exception:
-        app = win32com.client.Dispatch("Word.Application")
+    app = __import__("private_word").start(1500)
     app.Visible = True
     total = 0
     for name, sample in SAMPLES.items():

@@ -81,10 +81,7 @@ def main():
     work = os.path.join(samples.OUT, "ai_live.docx")
     samples.build_docx(src, PARAS)
     shutil.copy2(src, work)
-    try:
-        app = win32com.client.GetActiveObject("Word.Application")
-    except Exception:
-        app = win32com.client.Dispatch("Word.Application")
+    app = __import__("private_word").start(1500)
     app.Visible = True
     doc = app.Documents.Open(work)
     fails = []

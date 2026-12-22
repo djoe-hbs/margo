@@ -79,6 +79,7 @@ python act_gui.py            :: attach to the document open in Word
 | `python tests/live_test.py` | Yes | End-to-end run on sample documents |
 | `python tests/variety_test.py [variant…]` | Yes | 18 document variants (fields, tables, notes, tracked changes by others, legacy `.doc`, RTF, protected, 1,500 paragraphs, …), checking that rejecting Margo's changes restores the original text and that a second run changes nothing |
 | `python tests/eq_live_test.py` | Yes | Equation styling and reaction checks inside Word equations |
+| `python tests/review_live_test.py [edits\|wording\|run\|ask]`, `eqbreak_live_test.py`, `table_live_test.py` | Yes | Review list (reject, edit, undo), Ask for a change; line breaks in equations; unit conversions in tables |
 | `python tests/ai_live_test.py` | Yes | AI pauses in Word, with a fake Gemini server |
 
 Live tests create their own documents in `../test_runs/` and never touch documents you have open.

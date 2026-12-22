@@ -10,15 +10,50 @@ All methods must be called from the single COM worker thread (pythoncom.CoInitia
 from __future__ import annotations
 
 import bisect
+import contextlib
 import difflib
 import os
 import re
+import shutil
+import sys
 import unicodedata
 from typing import Optional
 
 import pythoncom  # noqa: F401
-import win32com.client
+import win32com
 
+
+def _wrapper_dir():
+    return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Margo", "gen_py",
+                        "%d.%d" % sys.version_info[:2])
+
+
+def _own_wrapper_cache(reset=False):
+    """Keep pywin32's generated Word wrappers in Margo's own folder. The default is %TEMP%, where Windows'
+    clean-up deletes some of the files after a while; Word then looks as if it were not running."""
+    try:
+        p = _wrapper_dir()
+        if reset:
+            shutil.rmtree(p, ignore_errors=True)
+            for m in [m for m in sys.modules if m.startswith("win32com.gen_py.")]:
+                del sys.modules[m]
+        os.makedirs(p, exist_ok=True)
+        import win32com.gen_py
+        win32com.__gen_path__ = p
+        win32com.gen_py.__path__ = [p]
+        g = sys.modules.get("win32com.client.gencache")
+        if g:                                  # already loaded: read the new folder's index
+            g.versionRedirectMap.clear()
+            g.clsidToTypelib.clear()
+            g.__init__()
+    except Exception:
+        pass                                   # keep the default folder
+
+
+_own_wrapper_cache()
+import win32com.client  # noqa: E402
+
+from console import con
 from core import Para, Snapshot, classify_style, finalize_roles, minimal_diff
 
 WD_UNDEFINED = 9999999
@@ -136,7 +171,12 @@ def initials(author: str) -> str:
 
 def get_word():
     try:
-        app = win32com.client.GetActiveObject("Word.Application")
+        try:
+            app = win32com.client.GetActiveObject("Word.Application")
+            _ = app.Documents
+        except AttributeError:                 # damaged wrapper cache: rebuild it once
+            _own_wrapper_cache(reset=True)
+            app = win32com.client.GetActiveObject("Word.Application")
     except Exception as e:
         raise WordNotRunning("Microsoft Word is not running. Open the chapter in Word first.") from e
     return _early(app)
@@ -326,6 +366,16 @@ class WordBridge:
 
     @_busy_safe
     def undo_start(self, label):
+        # all Word windows share one user name: another Word or Margo may have changed it since begin()
+        if self._saved_user and self.author:
+            try:
+                if self.app.UserName != self.author:
+                    if not self.app.Options.UseLocalUserInfo:
+                        self.app.Options.UseLocalUserInfo = True
+                        self.app.Options.SmartCutPaste = False
+                    self.app.UserName, self.app.UserInitials = self.author, initials(self.author)
+            except Exception:
+                pass
         try:
             self.app.UndoRecord.StartCustomRecord(label[:60])
         except Exception:
@@ -441,23 +491,35 @@ class WordBridge:
                     continue
         return out
 
-    def append_paras(self, i, items):
-        """Add paragraphs [(style, text)] after paragraph i (tracked insertion) and shift later positions."""
+    def append_paras(self, i, items, before=False):
+        """Add paragraphs [(style, text[, (length, props)])] after (or before) paragraph i as a tracked insertion
+        and shift later positions."""
         r = self._para_range(i)
-        before = self.doc.Content.End
-        at = r.End - 1                                   # just before paragraph i's mark
-        self.doc.Range(at, at).InsertAfter("".join("\r" + t for _, t in items))
-        grown = self.doc.Content.End - before
-        pos = at + 1
-        for style, t in items:
+        size = self.doc.Content.End
+        if before:
+            at = r.Start
+            self.doc.Range(at, at).InsertBefore("".join(x[1] + "\r" for x in items))
+            pos = at
+        else:
+            at = r.End - 1                               # just before paragraph i's mark
+            self.doc.Range(at, at).InsertAfter("".join("\r" + x[1] for x in items))
+            pos = at + 1
+        grown = self.doc.Content.End - size
+        for style, t, *fmt in items:
             p = self.doc.Range(pos, pos).Paragraphs(1)
             if style:
                 try:
                     p.Style = style
                 except Exception:
                     pass                                 # the template has no such style: keep the text style
+            if fmt:
+                a, z = p.Range.Start, p.Range.End
+                n, props = fmt[0]
+                for prop, v in props.items():
+                    setattr(self.doc.Range(a + n, z).Font, FMT_PROPS[prop], False)      # it may inherit the mark before it
+                    setattr(self.doc.Range(a, a + n).Font, FMT_PROPS[prop], v)
             pos = p.Range.End
-        for m in self.maps[i + 1:]:
+        for m in self.maps[i if before else i + 1:]:
             m.start += grown
             m.end += grown
             m.cache = {}
@@ -484,6 +546,11 @@ class WordBridge:
             for c in self.doc.ContentControls:
                 if c.LockContents:
                     spans.append((c.Range.Start - 1, c.Range.End + 1))
+        except Exception:
+            pass
+        try:
+            for s in self.doc.InlineShapes:              # Word's text has a "/" for a picture in the line
+                spans.append((s.Range.Start, s.Range.End))
         except Exception:
             pass
         if not spans:
@@ -672,6 +739,166 @@ class WordBridge:
                         "e": self._vis_index(i, min(z, self.maps[i].end)), "leaves": leaves})
         return out
 
+    # ---- line breaks in long displayed equations (which break is wrong is decided in rules/equations.next_break)
+    @contextlib.contextmanager
+    def _positions(self):
+        """Gives at(p) -> (from the left edge, from the top of the page). Word answers this about ten times faster for
+        the cursor than for a Range, so the cursor is borrowed and put back."""
+        sel = self.doc.ActiveWindow.Selection
+        was, on = sel.Range, self.app.ScreenUpdating
+        self.screen(False)
+        try:
+            self.doc.Range(0, 0).Select()                  # the main text, also if the cursor was in a note
+
+            def at(p):
+                sel.SetRange(p, p)
+                return sel.Information(5), sel.Information(6)
+            yield at
+        finally:
+            try:
+                was.Select()
+            finally:
+                self.screen(on)
+
+    def _eq_points(self, om, at):
+        """The operation symbols outside brackets, fractions and matrices, and where they are on the page."""
+        from rules.equations import OPERATORS
+        out, prev = [], ""
+        a, z = om.Range.Start, om.Range.End
+        x, y = at(a)
+        out.append({"pos": a, "x": x, "y": y, "op": "", "bracket": False, "unary": False, "starts": True})
+        for k in range(1, om.Functions.Count + 1):
+            f = om.Functions(k)
+            t, r = f.Type, f.Range
+            if t in (20, 21, 22):
+                p = r.Start
+                for ch in r.Text or "":
+                    if ch in OPERATORS:
+                        x, y = at(p)
+                        px, py = at(p - 1) if p > a else (x, y)
+                        out.append({"pos": p, "x": x, "y": y, "op": ch, "bracket": prev in ")]}",
+                                    "unary": not prev or prev in OPERATORS, "starts": px > x or abs(py - y) > 5})
+                    if not ch.isspace():
+                        prev = ch
+                    p += u16(ch)
+                continue
+            base = f
+            while base.Type in (17, 18, 19) and base.Args(1).Functions.Count:      # (a + b)^2 also ends with a bracket
+                base = base.Args(1).Functions(base.Args(1).Functions.Count)
+            prev = ")" if base.Type == 5 or base.Type in (20, 21, 22) and (base.Range.Text or "")[-1:] in ")]}" else "x"
+        x, y = at(max(a, z - 1))
+        out.append({"pos": z, "x": x, "y": y, "op": "", "bracket": False, "unary": False, "starts": False})
+        return out
+
+    def long_equations(self):
+        starts = [m.start for m in self.maps]
+        self._final_view()
+        try:
+            count = self.doc.OMaths.Count
+        except Exception:
+            count = 0
+        if not count:
+            return []
+        with self._positions() as at:
+            return self._long_equations(count, starts, at)
+
+    def _long_equations(self, count, starts, at):
+        from rules.equations import ARROWS, next_break
+        out = []
+        for n in range(1, count + 1):
+            try:
+                om = self.doc.OMaths(n)
+                a, z = om.Range.Start, om.Range.End
+                i = max(0, bisect.bisect_right(starts, a) - 1)
+                inline = om.Type == 1
+                if i >= len(self.maps) or inline and self.snap.paras[i].role != "equation":
+                    continue
+                # in a table cell the column decides; a reaction has its own places to break (its arrow)
+                if self.snap.paras[i].role == "table_cell" or any(c in ARROWS for c in om.Range.Text or ""):
+                    continue
+                q, r = at(a), at(max(a, z - 1))
+                if q[1] == r[1] and r[0] >= q[0]:
+                    continue                                    # one line
+                best = next_break(self._eq_points(om, at))
+                if not best:
+                    continue
+                old, new = self._eq_label(om, [best["pos"]])
+            except Exception as e:
+                con.warn(f"The line breaks of an equation could not be read: {e}", "Word")
+                continue
+            out.append({"para": i, "start": a, "end": z, "s": self._vis_index(i, max(a, self.maps[i].start)),
+                        "e": self._vis_index(i, min(z, self.maps[i].end)), "disp": om.Range.Text or "",
+                        "label": old, "new_label": new, "breaks": True, "inline": inline})
+        return out
+
+    def _eq_label(self, om, at):
+        """(text around the first break, the same with the break shown)"""
+        import unicodedata
+
+        def text(a, b):
+            """Word leaves out the brackets, and puts \\r between the parts of a function"""
+            out = ""
+            for k in range(1, om.Functions.Count + 1):
+                f = om.Functions(k)
+                s, e = max(a, f.Range.Start), min(b, f.Range.End)
+                if s >= e:
+                    continue
+                raw = unicodedata.normalize("NFKC", self.doc.Range(s, e).Text or "")
+                parts = [x for x in re.split(r"[\r\x07\x0b]+", raw) if x.strip()]
+                if f.Type == 7 and len(parts) == 2:
+                    out += "/".join(x if len(x) == 1 else f"({x})" for x in parts)
+                else:
+                    t = "".join(parts)
+                    out += f"({t})" if f.Type == 5 else t
+            return out
+        p = at[0]
+        le, ri = text(om.Range.Start, p), text(p, om.Range.End)
+        le, ri = ("\u2026" if len(le) > 40 else "") + le[-40:], ri[:40] + ("\u2026" if len(ri) > 40 else "")
+        more = f"  (+{len(at) - 1} more)" if len(at) > 1 else ""
+        return le + ri, le + " \u21b5 " + ri + more
+
+    def _math_at(self, a, z):
+        """The equation at [a, z). A Range over a part of it would give only that part, so ask for the whole."""
+        oms = self.doc.Range(a, z).OMaths
+        return oms(1) if oms.Count else None
+
+    def break_eq(self, a, z, eq):
+        """Set the line breaks of the equation that starts at a. Returns their distances from a, None if it changed."""
+        from rules.equations import next_break
+        om = self._math_at(a, z)
+        if om is None or (om.Range.Text or "") != eq["disp"]:
+            return None
+        done = []
+        for _ in range(12):
+            with self._positions() as at:
+                q = next_break(self._eq_points(om, at))
+            if not q or q["pos"] - om.Range.Start in done:
+                break
+            om.Breaks.Add(self.doc.Range(q["pos"], q["pos"] + u16(q["op"])))
+            done.append(q["pos"] - om.Range.Start)
+            om = self._math_at(a, z)
+        if done:
+            eq["label"], eq["new_label"] = self._eq_label(om, [om.Range.Start + d for d in sorted(done)])
+        return done
+
+    def set_eq_breaks(self, a, z, places, on):
+        """Take Margo's breaks away again, or put them back. Returns how many were changed."""
+        om, n = self._math_at(a, z), 0
+        if om is None:
+            return 0
+        s = om.Range.Start
+        if on:
+            for d in sorted(places):
+                r = self.doc.Range(s + d, s + d + 1)
+                om.Breaks.Add(r)
+                n += 1
+            return n
+        for k in range(om.Breaks.Count, 0, -1):
+            if om.Breaks(k).Range.Start - s in places:
+                om.Breaks(k).Delete()
+                n += 1
+        return n
+
     def _walk_math(self, om, role, row, leaves, depth):
         if depth > 40:
             return
@@ -817,15 +1044,20 @@ class WordBridge:
         for fs, fe, props in hit.fmt or []:
             self.apply_format(i, fs + shift, fe + shift, props)
         new = hit.new if new_text is None else new_text
+        fresh = False
         if new is not None and new != hit.old:
             self.replace(i, start, start + len(hit.old), hit.old, new)
             self.refresh_para(i)
+            fresh = True
             if new_text is None:
                 for off, ln, props in hit.new_fmt or []:
+                    fresh = False
                     self.apply_format(i, start + off, start + off + ln, props)
         if getattr(hit, "append", None):
-            self.append_paras(i, hit.append)
-        self.refresh_para(i)
+            self.append_paras(i, hit.append, hit.before)
+            fresh = False
+        if not fresh:
+            self.refresh_para(i)
         return self.maps[i].text
 
     def has_comment(self, i, text):
@@ -844,7 +1076,10 @@ class WordBridge:
         if e <= s:
             e = min(s + 1, len(m.text))
             s = max(0, e - 1)
-        c = self.doc.Comments.Add(self._rng(i, s, e), text)
+        self.comment_at(self._rng(i, s, e), text)
+
+    def comment_at(self, rng, text):
+        c = self.doc.Comments.Add(rng, text)
         if self.author:
             try:
                 c.Author = self.author

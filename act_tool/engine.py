@@ -124,7 +124,7 @@ class Rule:
         ok, why = self.applicable(profile)
         return {"id": self.id, "group": self.group, "title": self.title, "act": self.act,
                 "text": self.text, "mode": self.mode, "applicable": ok, "why": why,
-                "default": self.default_on, "ai": bool(self.d.get("ai"))}
+                "default": self.default_on, "ai": bool(self.d.get("ai")), "custom": bool(self.d.get("custom"))}
 
 
 def load_rules(path: Optional[str] = None) -> list:

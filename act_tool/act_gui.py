@@ -1,4 +1,4 @@
-"""Margo 1.2.3 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
+"""Margo 1.3.0 – pywebview GUI that applies ACT Guidelines CE v6.9.1 rules to the Word document
 that is open right now, as tracked changes, pausing for the user's validation where needed.
 
     python act_gui.py
@@ -6,6 +6,7 @@ that is open right now, as tracked changes, pausing for the user's validation wh
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -54,6 +55,7 @@ class Api:
         except Exception as e:          # no credential store available: AI assist stays off
             ai.service = None
             con.error(f"AI assist unavailable: {e}", "Gemini")
+        self.runner.set_custom(self.settings.get("custom_rules"))
         profs = list_profiles()
         prof = self.settings.get("profile")
         if prof not in profs:
@@ -76,6 +78,10 @@ class Api:
             "options": self.settings.get("options", {}),
             "theme": getattr(self, "theme", None) or self.settings.get("theme", "light"),
             "open_groups": self.settings.get("open_groups"),
+            "nav_closed": self.settings.get("nav_closed"),
+            "sidebar_rail": self.settings.get("sidebar_rail", False),
+            "sound": self.settings.get("sound", True), "motion": self.settings.get("motion", True),
+            "rv_group": self.settings.get("rv_group", True),
             "ai": ai.service.public() if ai.service else None,
             "demo_ui": getattr(self, "demo_ui", None),
             "open_info": getattr(self, "open_info", None),
@@ -134,8 +140,30 @@ class Api:
             self.runner.doc_full = doc_full
             self.runner.submit({"type": "attach", "doc": doc_full})
 
-    def poll(self, since, con_since=0):
-        return self.runner.state(int(since or 0), int(con_since or 0))
+    def poll(self, since, con_since=0, rv_run=0, rv_since=0):
+        return self.runner.state(int(since or 0), int(con_since or 0), int(rv_run or 0), int(rv_since or 0))
+
+    # ---------------------------------------------------------------- review after the run
+    def rv_show(self, item):
+        self.runner.rv_job("rv_show", id=int(item))
+        return True
+
+    def rv_accept(self, ids):
+        self.runner.rv_accept([int(i) for i in ids or []])
+        return True
+
+    def rv_edit(self, item, text):
+        self.runner.rv_job("rv_edit", id=int(item), text=str(text))
+        return True
+
+    def rv_reject(self, ids):
+        self.runner.rv_job("rv_reject", ids=[int(i) for i in ids or []])
+        return True
+
+    def rv_restore(self, specs):
+        self.runner.rv_job("rv_restore", specs=[{"id": int(x["id"]), "state": str(x["state"]), "text": str(x["text"]),
+                                                 "edited": bool(x.get("edited"))} for x in specs or []])
+        return True
 
     def _save(self):
         _save_settings(self.settings)
@@ -178,6 +206,45 @@ class Api:
 
     def ai_test(self):
         return self._ai_reply(lambda s: s.test_keys())
+
+    # ---------------------------------------------------------------- Ask (experimental)
+    def ask(self, doc_full, text):
+        self._attach_if_needed(doc_full)
+        self.runner.submit({"type": "ask_plan", "text": str(text or "").strip()[:4000]})
+        return True
+
+    def ask_read(self, consent):
+        """consent True: send the text to Gemini. False: only work out how much would be sent."""
+        self.runner.submit({"type": "ask_read", "consent": consent is True})
+        return True
+
+    def ask_apply(self, ids, author):
+        self.runner.submit({"type": "ask_apply", "ids": [int(i) for i in ids or []], "author": author})
+        return True
+
+    def ask_get(self):
+        return self.runner.ask_json()
+
+    def _custom_reply(self):
+        _save_settings(self.settings)
+        self.runner.set_custom(self.settings["custom_rules"])
+        return {"rules": [r.to_json(self.runner.profile) for r in self.runner.rules]}
+
+    def ask_save(self):
+        """Keep the current script as a rule of the user's own."""
+        a = self.runner.ask
+        if not a.get("steps"):
+            return {"error": "There is no script to keep."}
+        have = self.settings.setdefault("custom_rules", [])
+        n = max([int(d["id"][3:]) for d in have if re.fullmatch(r"MY-\d+", str(d.get("id")))] or [0]) + 1
+        d = {"id": f"MY-{n}", **{k: a[k] for k in ("title", "explain", "request", "steps", "roles", "section")}}
+        self.settings["custom_rules"] = have + [d]
+        con.ok(f"Kept as your own rule: {d['title']}", "Ask")
+        return {**self._custom_reply(), "id": d["id"]}
+
+    def ask_delete(self, rid):
+        self.settings["custom_rules"] = [d for d in self.settings.get("custom_rules") or [] if d.get("id") != rid]
+        return self._custom_reply()
 
     def open_key_page(self):
         import webbrowser
@@ -314,6 +381,18 @@ class DemoApi(Api):
         self.demo_ui = {"drawer": "--drawer" in sys.argv, "skip": "--skip-dialog" in sys.argv,
                         "tab": "console" if "--console" in sys.argv else "feed"}
         self._t = 0
+        rv = self.runner.rv
+        for rid, kind, para, page, before, old, new, after, extra in (
+                ("11.5", "changes", 12, 3, "The method has two steps: ", "1)", "(i)", " weigh the sample, and…", {}),
+                ("SI-percent", "changes", 14, 3, "The yield rose to ", "64 percent", "64%", " in the second test.", {}),
+                ("3.2", "changes", 21, 4, "The frame has a ", "non-conductive", "nonconductive", " coating.", {}),
+                ("0.4", "changes", 30, 6, "The ", "colour", "color", " changed at once.", {}),
+                ("14.5.9", "changes", 33, 6, "Samples of ", "Escherichia coli", "Escherichia coli", " were used.", {"fmt": "italic on"}),
+                ("1.60", "queries", 40, 7, "This is covered in the ", "next chapter", "", ".", {"query": "AU: Please give the chapter number."}),
+                ("1.16", "skipped", 44, None, "Note: ", "The", "the", " sample is small.", {"note": "Skipped by you"})):
+            r = self.runner.rule_by_id.get(rid)
+            if r:
+                rv.add(kind, r, para=para, page=page, before=before, old=old, new=new, after=after, **extra)
 
     def _docs(self):
         return [{"name": "chapter_demo.docx", "full": "demo"}], "demo"
@@ -324,8 +403,13 @@ class DemoApi(Api):
     def run(self, doc_full, rule_ids, options, author):
         return True
 
-    def poll(self, since, con_since=0):
+    def poll(self, since, con_since=0, rv_run=0, rv_since=0):
         self._t += 1
+        if "--review" in sys.argv:
+            return {"status": "done", "message": "Done: 5 changes, 1 query, 1 skipped.", "busy": False, "progress": [0, 0],
+                    "counts": {}, "doc": "chapter_demo.docx", "error": None, "totals": {"applied": 5, "queried": 1, "skipped": 1},
+                    "log": [], "log_len": 0, "pending": None, "console": con.since(int(con_since or 0)),
+                    "review": self.runner.rv.since(int(rv_run or 0), int(rv_since or 0))}
         if "--idle" in sys.argv:
             return {"status": "ready", "message": "Ready. Read 306 paragraphs in 5.2s", "busy": False, "progress": [0, 0],
                     "counts": {}, "doc": "chapter_demo.docx", "error": None, "totals": {}, "log": [], "log_len": 0,
@@ -356,6 +440,50 @@ class DemoApi(Api):
         }
 
     def decide(self, decision):
+        return True
+
+    def ask(self, doc_full, text):
+        self.runner.ask = {"step": "consent", "request": text, "kind": "edit", "title": "Demo request", "roles": ["text"], "section": "",
+                           "explain": "The demo has no document and sends nothing to Gemini.", "paras": 0, "chars": 0}
+        self.runner._ask_n += 1
+        return True
+
+    def ask_read(self, consent):
+        return True
+
+    def ask_apply(self, ids, author):
+        return True
+
+    def rv_show(self, item):
+        return True
+
+    def rv_edit(self, item, text):
+        it = self.runner.rv.by_id.get(int(item))
+        if it:
+            if it.kind == "queries":
+                it.query = text
+            else:
+                it.new = text
+            it.edited, it.state = True, "accepted"
+            self.runner.rv._touch(it)
+        return True
+
+    def rv_reject(self, ids):
+        for i in ids or []:
+            it = self.runner.rv.by_id.get(int(i))
+            if it:
+                it.state = "rejected"
+                self.runner.rv._touch(it)
+        return True
+
+    def rv_restore(self, specs):
+        rv = self.runner.rv
+        for x in specs or []:
+            it = rv.by_id.get(int(x["id"]))
+            if it:
+                setattr(it, "query" if it.kind == "queries" else "new", x["text"])
+                it.state, it.edited = x["state"], x["edited"]
+                rv._touch(it)
         return True
 
     def val_load(self, doc_full):
@@ -413,6 +541,13 @@ def selftest():
             lines.append(f"validation report: OK, {len(tabs)} tabs, {os.path.getsize(p)} bytes")
     except Exception:
         lines.append("validation report: FAILED " + traceback.format_exc())
+    try:                                  # Ask: the search engine for scripts is bundled
+        from rules import custom
+        bad = custom.try_examples(custom.check_steps([{"find": r"\bcat\b", "action": "replace", "replace": "dog"}]),
+                                  [{"before": "A cat.", "after": "A dog."}])
+        lines.append("ask script: " + ("FAILED " + "; ".join(bad) if bad else "OK"))
+    except Exception:
+        lines.append("ask script: FAILED " + traceback.format_exc())
     lines.append("--- console ---")
     lines.append(con.text())
     with open(out, "w", encoding="utf-8") as f:

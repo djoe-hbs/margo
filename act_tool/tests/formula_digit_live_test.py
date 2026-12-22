@@ -19,7 +19,7 @@ def main():
     import win32com.client
     pythoncom.CoInitialize()
     os.makedirs(OUT, exist_ok=True)
-    app = win32com.client.GetActiveObject("Word.Application")
+    app = __import__("private_word").start(100)
     path = os.path.join(OUT, "formula_digits.docx")
     for d in list(app.Documents):
         if os.path.normcase(d.FullName) == os.path.normcase(path):

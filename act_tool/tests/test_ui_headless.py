@@ -30,6 +30,9 @@ let AIS = {enabled:false, model:"gemini-3.5-flash-lite", models:["gemini-3.5-fla
   keys:[{id:"k1",label:"Main",hint:"…abcd",state:"limited",wait:35,msg:"Quota"},
         {id:"k2",label:"Backup",hint:"…wxyz",state:"ok"},
         {id:"k3",label:"Old",hint:"…dead",state:"invalid",msg:"API key not valid."}]};
+window.__askN = 0;
+window.__askStep = (next, st) => { window.__st = {busy:true, status:"asking", message:"Gemini is reading the text… part 1 of 2", ask:[window.__askN, "busy"]};
+  setTimeout(() => { window.__ask = {items:[], steps:[], explain:"It changes <b>words</b>.", title:"My request", ...next}; window.__st = {busy:false, status:"asked", message:"Ready", ask:[++window.__askN, next.step], ...st}; }, 700); };
 let conQueue = [];
 window.__pushConsole = (lines) => conQueue.push(...lines);
 window.__pending = null;
@@ -42,7 +45,12 @@ const api = {
      profile_info:{title:"", language:"en", spelling:"US", subject:[], color:"K"}, author:"Me",
      app:{name:"Margo", version:"9.9.9", tagline:"x", guidelines:"y"}, options:{}, rules:rules(false), selected:null,
      theme:"light", open_groups:["AI assist (Gemini)"], ai:AIS, demo_ui:null, open_info:null}),
-  poll: async (since, conSince) => { calls.push(["poll", conSince]); const c = conQueue; conQueue = [];
+  rv_show: async (i) => { calls.push(["rv_show", i]); return true; },
+  rv_accept: async (l) => { calls.push(["rv_accept", l]); return true; },
+  rv_edit: async (i, t) => { calls.push(["rv_edit", i, t]); window.__st = {...(window.__st || {}), rv_busy:true}; return true; },
+  rv_restore: async (l) => { calls.push(["rv_restore", l]); window.__st = {...(window.__st || {}), rv_busy:true}; return true; },
+  rv_reject: async (l) => { calls.push(["rv_reject", l]); window.__st = {...(window.__st || {}), rv_busy:true}; return true; },
+  poll: async (since, conSince, rvRun, rvVer) => { calls.push(["poll", conSince, rvRun, rvVer]); const c = conQueue; conQueue = [];
      return {status:"ready", message:"", busy:false, progress:[0,0], counts:{}, totals:{}, log:[], log_len:0,
              pending: window.__pending, console: c, ...(window.__st || {})}; },
   ai_set: async (o) => { calls.push(["ai_set", o]);
@@ -67,6 +75,12 @@ const api = {
      const g = {...f, ...(p.status ? {status:p.status} : {}), ...("include" in p ? {include:p.include} : {}), reviewed:true};
      window.__F = window.__F.map(x => x.id === g.id ? g : x); return [g]; },
   val_export: async () => { calls.push(["val_export"]); return {path:"C:/r.xlsx", name:"r.xlsx"}; },
+  ask: async (d, t) => { calls.push(["ask", d, t]); window.__askStep(window.__askNext); return true; },
+  ask_read: async (c) => { calls.push(["ask_read", c]); window.__askStep(window.__askNext); return true; },
+  ask_apply: async (l, a) => { calls.push(["ask_apply", l, a]); window.__askStep({step:"applied"}, {status:"done", totals:{applied:l.length}}); return true; },
+  ask_get: async () => window.__ask,
+  ask_save: async () => { calls.push(["ask_save"]); return {id:"MY-1", rules:[...rules(true), {id:"MY-1", group:"My rules (experimental)", title:"Client rule", act:"–", text:"t", mode:"CONFIRM", applicable:true, why:"", default:false, ai:false, custom:true}]}; },
+  ask_delete: async (i) => { calls.push(["ask_delete", i]); return {rules: rules(true)}; },
   console_clear: async () => { calls.push(["console_clear"]); return true; },
   console_copy: async () => { calls.push(["console_copy"]); return true; },
 };
@@ -239,7 +253,257 @@ const key = (k, target) => (target || document).dispatchEvent(new KeyboardEvent(
   key("Escape"); await sleep(50);
   ok("Escape closes validation", !open());
   window.__st = null;
+  // ---- rule filters, action bar, results filters
+  const E = (id) => document.getElementById(id), hid = (id) => E(id).classList.contains('hidden');
+  const ids = () => [...document.querySelectorAll('.rule')].map((r) => r.dataset.id).sort().join();
+  const modeB = (m) => document.querySelector(`#modeFilters button[data-m="${m}"]`);
+  const prefs = () => window.__calls.filter((c) => c[0] === "save_prefs" && c[1].open_groups).length;
+  await sleep(400);
+  ok("rule row shows its description", /ACT 0\.4 · t/.test(document.querySelector('.rule[data-id="0.4"]').textContent));
+  ok("action bar is outside the scrolling columns", !E('btnRun').closest('.layout') && !E('btnStop').closest('.layout') && !hid('runButtons') && hid('progressWrap'));
+  ok("no matches filter before a preview", hid('hitsFilter'));
+  const selBefore = E('selSummary').textContent, savedGroups = prefs();
+  click(modeB("FLAG")); await sleep(30);
+  ok("Query filter shows only query rules", ids() === "AI-INCL" && modeB("FLAG").getAttribute("aria-pressed") === "true", ids());
+  ok("a filter doesn't change the selection", E('selSummary').textContent === selBefore, E('selSummary').textContent);
+  click(document.querySelector('.ghead')); await sleep(30);
+  ok("closing a category under a filter is not remembered", prefs() === savedGroups);
+  click(modeB("CONFIRM")); await sleep(30);
+  ok("another filter replaces it", ids() === "AI-COLON", ids());
+  click(modeB("CONFIRM")); await sleep(30);
+  ok("second click clears the filter", ids().split(",").length === 3, ids());
+  window.__st = {counts: {"0.4": 5, "AI-INCL": 0}}; await sleep(500);
+  ok("matches filter appears with its count", !hid('hitsFilter') && E('hitsCount').textContent === "1");
+  click(E('hitsFilter')); await sleep(30);
+  ok("matches filter shows only rules with matches", ids() === "0.4", ids());
+  click(E('hitsFilter')); await sleep(30);
+  const L = [];
+  for (let i = 0; i < 300; i++) L.push({rule:"0.4", action:"applied", old:"colour", new:"color", note:""});
+  L.push({rule:"0.4", action:"edited", old:"a", new:"b", note:""}, {rule:"AI-INCL", action:"queried", old:"", new:"AU: Check.", note:""});
+  window.__st = {busy:true, message:"Rule 1", progress:[1,2], log:L, log_len:L.length, totals:{applied:300, edited:1, queried:1}}; await sleep(700);
+  ok("a run swaps the buttons for progress and Stop", hid('runButtons') && !hid('progressWrap') && !E('btnStop').disabled);
+  // ---- review afterwards: cards, counters, accept and reject
+  const card = (id, o) => ({id, kind:"changes", state:"", rule:"0.4", title:"US spelling", act:"0.4", mode:"AUTO", ai:false, para:id, page:3, before:"The ", old:"colour", new:"color", after:" is red.", fmt:"", note:"", query:"", err:"", edited:false, can_edit:true, ...o});
+  const R = [];
+  for (let i = 1; i <= 300; i++) R.push(card(i, i > 290 ? {rule:"3.2", title:"Prefixes", mode:"CONFIRM"} : {}));
+  R.push(card(301, {kind:"queries", rule:"1.60", title:"Vague cross-reference", new:"", old:"next chapter", query:"AU: Which <b>chapter</b>?"}), card(302, {kind:"skipped", page:null, note:"Skipped by you"}), card(303, {kind:"gone"}));
+  const rv = (items, ver, more) => { window.__st = {...window.__st, review:{run:7, ver, items}, ...more}; };
+  const cards = () => [...document.querySelectorAll('#cards .rv')];
+  const nOf = (f) => document.querySelector(`#stats button[data-f="${f}"] b`).textContent;
+  const pick = async (f) => { click(document.querySelector(`#stats button[data-f="${f}"]`)); await sleep(20); };
+  const cb = (n, k) => cards()[n].querySelector(`[data-rv="${k}"]`);
+  rv(R, 303); await sleep(900);
+  ok("changes are stacked by rule", document.querySelectorAll('#cards .rvg').length === 2 && cards().length === 0 && /US spelling/.test(document.querySelector('#cards .rvg').textContent) && /×290/.test(document.querySelector('#cards .rv-pairs').textContent), document.querySelector('#cards').textContent.slice(0, 160));
+  click(E('rvGroup')); await sleep(30);
+  ok("every change is listed during the run", cards().length === 300 && nOf("changes") === "300", cards().length);
+  ok("nothing can be rejected while the run is busy", cb(0, "reject").disabled && cb(0, "accept").disabled && E('rvAcceptAll').disabled);
+  rv([], 303, {busy:false}); await sleep(600);
+  ok("buttons work once the run is over", !cb(0, "reject").disabled && !cb(0, "accept").disabled);
+  ok("poll says what it already has", JSON.stringify(last("poll").slice(2)) === "[7,303]", last("poll"));
+  ok("a card shows page, rule and change", /Page 3/.test(cards()[0].textContent) && /ACT 0\.4/.test(cards()[0].textContent) && cards()[0].querySelector("del").textContent === "colour" && cards()[0].querySelector("ins").textContent === "color", cards()[0].textContent);
+  ok("the go button names the page", cb(0, "show").textContent === "Go to page 3 in Word");
+  ok("step 2 folds away", E('runCard').classList.contains("mini"));
+  click(cb(0, "accept")); await sleep(20);
+  ok("accept moves the card", nOf("changes") === "299" && nOf("accepted") === "1" && JSON.stringify(last("rv_accept")[1]) === "[1]");
+  click(cb(0, "reject")); await sleep(20);
+  ok("reject asks Word, and you can go on meanwhile", JSON.stringify(last("rv_reject")[1]) === "[2]" && !cb(0, "reject").disabled && nOf("rejected") === "1");
+  rv([card(2, {state:"rejected"})], 304, {rv_busy:true}); await sleep(500); rv([], 304, {rv_busy:false}); await sleep(500);
+  ok("the rejected card moves when Word is done", nOf("changes") === "298" && nOf("rejected") === "1" && !cb(0, "reject").disabled);
+  rv([card(3, {err:"This text was changed in Word"})], 305, {rv_note:{n:1, done:0, failed:1}}); await sleep(500);
+  ok("a failed reject is explained on the card", /changed in Word/.test(cards()[0].querySelector(".rv-err").textContent) && nOf("changes") === "298");
+  await pick("queries");
+  ok("a query shows its comment as text", cards().length === 1 && /Which <b>chapter<\/b>/.test(cards()[0].textContent) && !cards()[0].querySelector(".cq b"));
+  // ---- editing
+  const kd = (el, k, o) => el.dispatchEvent(new KeyboardEvent("keydown", {key:k, bubbles:true, cancelable:true, ...o}));
+  const type = (v) => { E("rvText").value = v; E("rvText").dispatchEvent(new Event("input", {bubbles:true})); };
+  const nEdit = () => window.__calls.filter((c) => c[0] === "rv_edit").length;
+  click(cb(0, "edit")); await sleep(20);
+  ok("a query can be edited in place", E("rvText") && E("rvText").value === "AU: Which <b>chapter</b>?" && document.activeElement === E("rvText"));
+  type("AU: Which section?"); await sleep(600);
+  ok("the editor survives refreshes", E("rvText") && E("rvText").value === "AU: Which section?" && document.activeElement === E("rvText"));
+  kd(E("rvText"), "Enter"); ok("Enter makes a new line in a query", nEdit() === 0);
+  type("  "); kd(E("rvText"), "Enter", {ctrlKey:true}); ok("an empty query is refused", nEdit() === 0 && !!E("rvText"));
+  type("AU: Which section?"); kd(E("rvText"), "Enter", {ctrlKey:true}); await sleep(20);
+  ok("Ctrl+Enter saves the query", JSON.stringify(last("rv_edit").slice(1)) === '[301,"AU: Which section?"]' && !E("rvText"), last("rv_edit"));
+  rv([R[300]], 306, {rv_busy:false}); await sleep(500);
+  await pick("changes");
+  click(cards()[2].querySelector("ins")); await sleep(20);
+  ok("clicking the new text edits it", E("rvText") && E("rvText").value === "color" && cards()[2].classList.contains("editing"));
+  kd(E("rvText"), "Escape"); await sleep(20);
+  ok("Esc cancels", !E("rvText") && nEdit() === 1);
+  cards()[2].focus(); kd(cards()[2], "e"); await sleep(20); type("hue"); kd(E("rvText"), "Enter"); await sleep(20);
+  ok("keyboard: E edits, Enter saves", last("rv_edit")[2] === "hue" && nEdit() === 2, last("rv_edit"));
+  rv([card(last("rv_edit")[1], {state:"accepted", new:"hue", edited:true})], 307, {rv_busy:false}); await sleep(500);
+  await pick("accepted");
+  ok("an edited change is accepted and marked", cards().some((c) => /Your wording/.test(c.textContent) && c.querySelector("ins").textContent === "hue"));
+  rv([card(last("rv_edit")[1], {})], 308, {}); await sleep(500);
+  await pick("changes");
+  const focusId = () => document.activeElement.dataset.id;
+  cards()[4].focus(); const c4 = focusId(); kd(document.activeElement, "ArrowDown"); await sleep(10);
+  ok("arrow keys move between cards", focusId() === cards()[5].dataset.id && focusId() !== c4);
+  await pick("skipped");
+  ok("skipped entries have no buttons", cards().length === 1 && !cards()[0].querySelector(".rv-btns"));
+  await pick("accepted");
+  ok("an accepted change can still be rejected", cards().length === 1 && !cb(0, "accept") && !!cb(0, "reject"));
+  await pick("changes");
+  click(cards()[297].querySelector('[data-rv="rule"]')); await sleep(20);
+  ok("a rule title shows only that rule", cards().length === 10 && !hid('rvOnly'), cards().length);
+  const nRej = window.__calls.filter((c) => c[0] === "rv_reject").length;
+  const press = (n) => E('rvRejectAll').dispatchEvent(new PointerEvent(n, {bubbles:true, button:0}));
+  press("pointerdown"); await sleep(200); press("pointerup"); await sleep(50);
+  ok("a short press rejects nothing", window.__calls.filter((c) => c[0] === "rv_reject").length === nRej);
+  click(E('rvRejectAll')); await sleep(20);
+  ok("reject all asks first", window.__calls.filter((c) => c[0] === "rv_reject").length === nRej && /Really reject 10/.test(E('rvRejectAll').textContent));
+  click(E('rvAcceptAll')); await sleep(20);
+  ok("accept all takes only the shown rule", last("rv_accept")[1].length === 10 && nOf("accepted") === "11" && nOf("changes") === "288" && hid('rvOnly'));
+  press("pointerdown"); await sleep(1500); press("pointerup"); await sleep(50);
+  ok("holding rejects all that are shown", last("rv_reject")[1].length === 288, last("rv_reject")[1].length);
+  window.__st.rv_busy = false; await sleep(400);
+  rv([card(1, {})], 1, {}); window.__st.review.run = 8; await sleep(600);
+  // ---- stacks, undo, focus, Ctrl+K
+  { const g = () => [1, 2, 3, 4, 5].map((i) => card(i, {lb:"First, the ", la:" is red and wide."})).concat(card(6, {rule:"3.2", title:"Prefixes", old:"co-op", new:"coop"}), card(7, {kind:"queries", rule:"1.60", title:"Vague", new:"", old:"next", query:"AU: Which?"}));
+    rv(g(), 20, {rv_busy:false}); window.__st.review.run = 9; await sleep(600);
+    const stk = () => document.querySelector('#cards .rvg'), undo = () => document.querySelector('.toast.undo [data-undo]');
+    click(E('rvGroup')); await sleep(30);
+    ok("a stack and a single card", document.querySelectorAll('#cards > li').length === 2 && stk() && cards().length === 1);
+    click(stk().querySelector('[data-rv="fold"]')); await sleep(30);
+    ok("a stack fans out", cards().length === 6 && stk().classList.contains("open"));
+    click(cb(1, "accept")); await sleep(30);
+    ok("one card of a stack can be accepted", nOf("changes") === "5" && stk().querySelector(".rv-n").textContent === "4" && /Accepted “color”/.test(E('toasts').textContent), E('toasts').textContent);
+    ok("the ring counts", /1 of 7/.test(E('rvRing').textContent), E('rvRing').textContent);
+    click(undo()); await sleep(30);
+    const s1 = last("rv_restore")[1];
+    ok("undo puts it back", nOf("changes") === "6" && s1.length === 1 && s1[0].state === "" && s1[0].text === "color", JSON.stringify(s1));
+    rv(g(), 21, {rv_busy:false}); await sleep(500);
+    click(stk().querySelector('[data-rv="gaccept"]')); await sleep(30);
+    ok("a whole stack is accepted at once", last("rv_accept")[1].length === 5 && nOf("changes") === "1" && nOf("accepted") === "5", nOf("changes"));
+    kd(document.body, "z", {ctrlKey:true}); await sleep(30);
+    ok("Ctrl+Z brings the stack back", last("rv_restore")[1].length === 5 && nOf("changes") === "6");
+    rv(g(), 22, {rv_busy:false}); await sleep(500);
+    stk().focus(); kd(stk(), "r"); await sleep(20); const nr = last("rv_reject")[1].length;
+    kd(document.activeElement, "r"); await sleep(20);
+    ok("R twice rejects a stack", nr !== 5 && last("rv_reject")[1].length === 5 && nOf("rejected") === "5", nr);
+    rv(g(), 23, {rv_busy:false}); await sleep(700);
+    document.activeElement.blur(); click(E('rvFocus')); await sleep(30);
+    const F = E('focus'), top = () => F.querySelector('.fc-card.top:not(.bye)');
+    ok("focus shows the whole sentence", !F.classList.contains('hidden') && /First, the colour color is red and wide\./.test(top().querySelector('.fc-text').textContent), F.textContent.slice(0, 200));
+    kd(top(), "ArrowRight"); await sleep(20); kd(top(), "ArrowLeft"); await sleep(20);
+    ok("focus: right accepts, left rejects", /2 of 7/.test(F.textContent) && last("rv_accept")[1].length === 1 && last("rv_reject")[1].length === 1);
+    kd(top(), "ArrowRight"); await sleep(20);
+    ok("no waiting for Word in between", /3 of 7/.test(F.textContent));
+    kd(top(), "z", {ctrlKey:true}); await sleep(20);
+    ok("focus: undo returns to the card", /2 of 7/.test(F.textContent) && !!top());
+    kd(top(), "e"); await sleep(20); E('fcText').value = "hue"; E('fcText').dispatchEvent(new Event("input", {bubbles:true})); kd(E('fcText'), "Enter"); await sleep(20);
+    ok("focus: edit", /3 of 7/.test(F.textContent) && !E('fcText'));
+    window.__st.rv_busy = false; await sleep(600); window.__st.rv_busy = false; await sleep(600); window.__st.rv_busy = false; await sleep(500);
+    ok("jobs for Word go out in order", last("rv_edit")[2] === "hue", JSON.stringify(last("rv_edit")));
+    kd(F, "Escape"); await sleep(20);
+    ok("Esc leaves focus", F.classList.contains('hidden') && !document.querySelector('.main-col').inert);
+    kd(document.body, "k", {ctrlKey:true}); await sleep(20);
+    const say = (v) => { E('plText').value = v; E('plText').dispatchEvent(new Event("input", {bubbles:true})); };
+    say("dark mode"); ok("Ctrl+K finds a setting", !E('palette').classList.contains('hidden') && /Dark mode|Light mode/.test(E('plList').firstElementChild.textContent), E('plList').textContent.slice(0, 80));
+    say(RULES[0].title); kd(E('plText'), "Enter"); await sleep(30);
+    ok("Ctrl+K opens a rule", E('palette').classList.contains('hidden') && !E('infoOverlay').classList.contains('hidden') && E('miTitle').textContent === RULES[0].title);
+    closeInfo(); say; }
+  rv([card(1, {})], 1, {rv_busy:false}); window.__st.review.run = 10; await sleep(600);
+  ok("a new document starts a new list", cards().length === 1 && nOf("accepted") === "0", cards().length);
+  window.__st = null; await sleep(500);
+  ok("buttons return after the run", !hid('runButtons') && hid('progressWrap') && !hid('actionInfo'));
+  // ---- sidebar
+  const navB = (id) => [...document.querySelectorAll('#nav [data-nav]')].find((b) => b.dataset.nav === id);
+  const lastPref = (k) => window.__calls.filter((c) => c[0] === "save_prefs" && k in c[1]).map((c) => c[1][k]).pop();
+  if (window.innerWidth < 1020) {
+    ok("a small window starts with icons only", E('sidebar').classList.contains('rail'));
+    click(E('btnSideOpen')); await sleep(30);
+  }
+  ok("sidebar starts on All rules", navB("all").classList.contains("on") && E('navTitle').textContent === "All rules");
+  ok("a category sits under its section", navB("s:text").nextElementSibling.contains(navB("g:0 General & spelling")));
+  click(navB("g:0 General & spelling")); await sleep(30);
+  ok("a category shows only its rules", ids() === "0.4" && E('navTitle').textContent === "General & spelling", ids());
+  ok("its section is highlighted", navB("s:text").classList.contains("within") && navB("g:0 General & spelling").getAttribute("aria-current") === "page");
+  ok("choosing a category doesn't change the selection", E('selSummary').textContent === selBefore, E('selSummary').textContent);
+  click(document.querySelector('.ghead')); await sleep(30);
+  ok("the only category shown stays open", document.querySelector('.group').classList.contains('open'));
+  E('filter').value = "inclusive"; E('filter').dispatchEvent(new Event("input")); await sleep(30);
+  ok("search looks in every category", ids() === "AI-INCL" && navB("all").classList.contains("on"), ids());
+  click(navB("s:text")); await sleep(30);
+  ok("a section shows its categories and clears the search", ids() === "0.4" && E('filter').value === "", ids());
+  click(navB("s:text")); await sleep(30);
+  ok("a second click folds the section", !navB("g:0 General & spelling") && JSON.stringify(lastPref("nav_closed")) === '["text"]');
+  click(navB("s:text").querySelector(".nchev")); await sleep(30);
+  ok("the arrow unfolds it", !!navB("g:0 General & spelling") && lastPref("nav_closed").length === 0);
+  const rail = () => E('sidebar').classList.contains('rail'), wasRail = rail();
+  click(E(wasRail ? 'btnSideOpen' : 'btnSide')); await sleep(30);
+  ok("the sidebar collapses and expands", rail() !== wasRail);
+  click(E(wasRail ? 'btnSide' : 'btnSideOpen')); await sleep(30);
+  ok("and back", rail() === wasRail);
+  click(E('btnNavProfile')); await sleep(60);
+  ok("the profile row opens Settings on the profile", E('drawer').classList.contains('open') && document.activeElement === E('profile').nextElementSibling && E('navProfile').textContent === "p");
+  click(E('btnCloseDrawer')); click(navB("all")); await sleep(30);
+  ok("All rules shows everything again", ids().split(",").length === 3, ids());
   // theme still fine
+  { const box = E('toasts'); box.innerHTML = ''; toast('Hello', 'pencil');
+    ok("messages use drawn icons", !!box.querySelector('.ic svg.i-pencil .a-scribble'));
+    const seen = document.body.innerText + [...document.querySelectorAll('[title],[aria-label]')].map((x) => x.title).join(' ');
+    ok("no emoji on the page", !/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u.test(seen), (seen.match(/.{0,12}[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}].{0,12}/u) || [''])[0]);
+    ok("tree lines: one per sub-category", document.querySelectorAll('#nav .nav-kid').length === document.querySelectorAll('#nav .tree .lit').length); }
+  // ---- Ask (experimental)
+  window.__st = {}; await sleep(600);
+  document.querySelectorAll(".overlay").forEach((o) => o.classList.add("hidden")); closeDrawer(); await sleep(50);
+  const say = (t) => { E('askText').value = t; E('askText').dispatchEvent(new Event("input", {bubbles: true})); };
+  const shown = (id) => !E(id).classList.contains("hidden"), item = (n, x) => ({n, para:n, before:"The ", old:"client", new:"customer", after:" paid.", query:"", note:"", warn:"", advice:false, fmt:"", ...x});
+  AI = {...AI, enabled:false}; click(E('btnAsk')); await sleep(60);
+  ok("Ask opens from the sidebar", shown('askOverlay') && document.activeElement === E('askText') && /Experimental/.test(E('askOverlay').textContent));
+  ok("Ask needs a key", E('askGo').disabled && /Gemini key/.test(E('askBody').textContent));
+  key("Escape", E('askText')); await sleep(50);
+  ok("Esc closes Ask", !shown('askOverlay') && !document.querySelector('.main-col').inert);
+  AI = {...AI, enabled:true, keys:[{id:"k"}]}; click(E('btnAsk')); await sleep(60);
+  ok("Ask says what is sent", /asks you first/.test(E('askBody').textContent));
+  say("client to customer <x>");
+  window.__askNext = {step:"consent", paras:214, chars:61230};
+  key("Enter", E('askText')); await sleep(400);
+  ok("Ask sends the request", last("ask")[2] === "client to customer <x>" && shown('askOverlay') && E('askBack').textContent === "Stop" && !shown('askGo'));
+  ok("progress is shown", /part 1 of 2/.test(E('askMsg').textContent), E('askMsg') && E('askMsg').textContent);
+  await sleep(900);
+  ok("the text needs consent", /214 paragraphs \(61,230 characters\)/.test(E('askBody').textContent) && E('askGo').textContent === "Send the text" && !has("ask_read"), E('askBody').textContent);
+  ok("Enter can't send the text by accident", document.activeElement !== E('askGo'));
+  ok("Gemini's text is escaped", !E('askBody').querySelector(".ask-ex b"));
+  window.__askNext = {step:"results", items:[item(0), item(1, {warn:"Changes a number"}), item(2, {advice:true, new:null, note:"Check it"})]};
+  click(E('askGo')); await sleep(1300);
+  ok("consent is passed on", last("ask_read")[1] === true);
+  const tick = (n) => E('askList').querySelector(`[data-n="${n}"]`);
+  ok("doubtful places and notes start unticked", tick(0).checked && !tick(1).checked && !tick(2).checked && E('askGo').textContent === "Apply 1", E('askGo').textContent);
+  ok("no script, nothing to keep", !shown('askKeep'));
+  click(tick(1)); tick(1).dispatchEvent(new Event("change", {bubbles: true}));
+  ok("ticking counts", E('askGo').textContent === "Apply 2" && E('askAll').indeterminate, E('askGo').textContent);
+  click(E('askGo')); await sleep(1300);
+  ok("Apply sends the ticked places and closes", JSON.stringify(last("ask_apply")[1]) === "[0,1]" && !shown('askOverlay'), JSON.stringify(last("ask_apply")));
+  window.__st = {...window.__st, status:"ready"}; await sleep(300);
+  click(E('btnAsk')); await sleep(60);
+  ok("the last request is still there", E('askText').value === "client to customer <x>");
+  window.__askNext = {step:"results", items:[item(0)], where:"In headings", steps:[{find:"\\bclient\\b", do:"replace with “customer”"}]};
+  click(E('askGo')); await sleep(1300);
+  ok("the script can be read", /client/.test(E('askBody').querySelector(".ask-script code").textContent) && /In headings/.test(E('askBody').textContent) && shown('askKeep'));
+  click(E('askKeep')); await sleep(100);
+  ok("a script becomes a rule", has("ask_save") && E('askKeep').disabled && RULES.some((r) => r.id === "MY-1") && !selected.has("MY-1"));
+  click(E('askBack')); await sleep(60);
+  ok("my rules are listed", /Client rule/.test(E('askBody').querySelector(".ask-mine").textContent));
+  const delB = () => E('askBody').querySelector('[data-a="delete"]');
+  click(delB()); await sleep(60);
+  ok("deleting asks first", !has("ask_delete") && /Delete it/.test(delB().textContent));
+  click(delB()); await sleep(100);
+  ok("then deletes", last("ask_delete")[1] === "MY-1" && !RULES.some((r) => r.id === "MY-1"));
+  window.__askNext = {step:"results", items:[], steps:[{find:"x", do:"delete"}], where:""};
+  click(E('askGo')); await sleep(1300);
+  window.__askNext = {step:"consent", paras:1, chars:5};
+  click(E('askBody').querySelector('[data-a="read"]')); await sleep(1300);
+  ok("nothing found: offers to read, with consent again", last("ask_read")[1] === false && E('askGo').textContent === "Send the text");
+  click(E('askBack')); await sleep(60);
+  window.__askNext = {step:"error", error:"Quota <b>used</b>"};
+  click(E('askGo')); await sleep(1300);
+  ok("an error keeps the request", /Quota <b>/.test(E('askBody').querySelector(".notice.warn").textContent) && E('askText').value === "client to customer <x>");
+  click(E('askClose')); await sleep(60);
+  ok("Ask closes", !shown('askOverlay'));
   ok("no JS errors", window.__errors.length === 0, window.__errors.join(" | "));
   } catch (e) { R.push({name: "harness crashed", ok: false, info: e && e.stack || String(e)}); }
   const pre = document.createElement("pre"); pre.id = "__results"; pre.textContent = JSON.stringify(R);
@@ -254,6 +518,7 @@ def test_ui_in_headless_edge():
     html = open(os.path.join(UI, "index.html"), encoding="utf-8").read()
     base = "file:///" + UI.replace("\\", "/") + "/"
     html = re.sub(r'href="style\.css[^"]*"', lambda _m: f'href="{base}style.css"', html)
+    html = re.sub(r'(href|src)="((?:fx|icons|focus|ask)\.(?:css|js))[^"]*"', lambda m: f'{m[1]}="{base}{m[2]}"', html)
     html = re.sub(r'<script src="app\.js[^"]*"></script>',
                   lambda _m: MOCK + f'<script src="{base}app.js"></script>' + TESTS, html)
     d = tempfile.mkdtemp()
@@ -261,7 +526,7 @@ def test_ui_in_headless_edge():
     with open(page, "w", encoding="utf-8") as f:
         f.write(html)
     out = subprocess.run([EDGE[0], "--headless=new", "--disable-gpu", "--no-first-run", "--allow-file-access-from-files",
-                          f"--user-data-dir={os.path.join(d, 'profile')}", "--virtual-time-budget=20000", "--dump-dom",
+                          f"--user-data-dir={os.path.join(d, 'profile')}", "--virtual-time-budget=90000", "--dump-dom",
                           "file:///" + page.replace("\\", "/")], capture_output=True, text=True, encoding="utf-8", timeout=120)
     m = re.search(r'<pre id="__results">(.*?)</pre>', out.stdout, re.S)
     assert m, "harness produced no results:\n" + out.stdout[-2000:] + out.stderr[-2000:]
@@ -269,4 +534,4 @@ def test_ui_in_headless_edge():
     results = json.loads(h.unescape(m.group(1)))
     failed = [f"{r['name']}: {r['info']}" for r in results if not r["ok"]]
     print(f"{len(results)} UI checks")
-    assert len(results) >= 40 and not failed, "\n".join(failed)
+    assert len(results) >= 168 and not failed, "\n".join(failed)

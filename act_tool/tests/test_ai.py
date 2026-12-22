@@ -323,3 +323,34 @@ def test_unreadable_key_is_error_not_rejected(server):
     svc.set_options(enabled=True)
     pub = svc.test_keys()
     assert pub["keys"][0]["state"] == "error" and "Credential Manager" in pub["keys"][0]["msg"]
+
+
+def test_review_afterwards_never_pauses():
+    """"Review afterwards": Ask, Query and Gemini hits are all applied and only listed for review."""
+    from core import AUTO, CONFIRM, FLAG, Hit
+    from runner import Runner
+    r = Runner()
+
+    def hit(mode, ai):
+        h = Hit("X", 0, 0, 1, "a", "b", mode=mode)
+        h.ai = ai
+        return h
+    after = {"accept_all": True, "after": True}
+    modes = [r._effective_mode(hit(m, ai), after, False) for m in (AUTO, CONFIRM, FLAG) for ai in (False, True)]
+    assert CONFIRM not in modes and FLAG not in modes, modes
+    # the other settings still stop at Gemini suggestions
+    assert r._effective_mode(hit(CONFIRM, True), {"accept_all": True}, False) == CONFIRM
+
+
+def test_review_list_sends_only_news():
+    from types import SimpleNamespace
+
+    from review import Review
+    rule = SimpleNamespace(id="X", title="T", act="1", mode="AUTO")
+    rv = Review()
+    a, b = rv.add("changes", rule), rv.add("changes", rule)
+    first = rv.since(0, 0)
+    assert len(first["items"]) == 2 and rv.since(first["run"], first["ver"])["items"] == []
+    rv.accept([a.id])
+    assert [i["id"] for i in rv.since(first["run"], first["ver"])["items"]] == [a.id] and b.state == ""
+    assert len(rv.since(first["run"] + 1, 99)["items"]) == 2          # the window shows another run: send all

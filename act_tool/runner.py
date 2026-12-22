@@ -8,10 +8,13 @@ The GUI talks to the Runner only through thread-safe methods:
 """
 from __future__ import annotations
 
+import contextlib
 import csv
+import dataclasses
 import datetime as dt
 import os
 import queue
+import re
 import threading
 import time
 import traceback
@@ -19,12 +22,24 @@ import traceback
 import ai
 from console import con
 from core import AUTO, CONFIRM, FLAG, Ctx
+from review import Review
 from engine import HERE, LOG_DIR, PROFILES_DIR, Lexicons, load_profile, load_rules, scan_rule
+from rules import custom
+from rules.ai_assist import _language
 
 
 
 class StopRun(Exception):
     pass
+
+
+def keep_awake(on):
+    """Don't let Windows go to sleep in the middle of a run (the screen may still turn off)."""
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 if on else 0))
+    except Exception:
+        pass
 
 
 class Runner:
@@ -45,8 +60,13 @@ class Runner:
                     "pending": None, "counts": {}, "doc": None, "totals": {}, "error": None}
         self.val = None              # validation: {"parts", "name", "findings", "tabs", "about", "words"}
         self.log: list = []
+        self.rv = Review()           # the changes of the last run, for reviewing them afterwards
+        self._by_user = False        # the user answered a pause for the current hit: already reviewed
         self._changed: set = set()
         self._declined: set = set()
+        self.ask = {"step": "idle"}      # Ask (experimental): the request being worked on
+        self._ask_n = 0
+        self._ask_rule = None
         self.thread = threading.Thread(target=self._loop, daemon=True, name="ACT-COM")
         self.thread.start()
 
@@ -66,13 +86,24 @@ class Runner:
         con.warn("Stop requested", "Run")
         self.decisions.put({"action": "stop"})
 
-    def state(self, since: int = 0, con_since: int = 0) -> dict:
+    def state(self, since: int = 0, con_since: int = 0, rv_run: int = 0, rv_since: int = 0) -> dict:
         with self.lock:
             s = dict(self._st)
             s["log"] = self.log[since:]
             s["log_len"] = len(self.log)
+        s["ask"] = [self._ask_n, self.ask["step"]]
         s["console"] = con.since(int(con_since or 0))
+        s["review"] = self.rv.since(rv_run, rv_since)
         return s
+
+    def rv_accept(self, ids):
+        self.rv.accept(ids)
+
+    def rv_job(self, kind, **k):
+        """Go to or reject a change. Queued without submit(), which would clear a Stop the user just pressed."""
+        with self.lock:
+            self._st["rv_busy"] = True
+        self.jobs.put({"type": kind, **k})
 
     def set_profile(self, name):
         self.profile_name = name
@@ -109,14 +140,27 @@ class Runner:
             self.log.append(entry)
             t = self._st["totals"]
             t[action] = t.get(action, 0) + 1
+        if action in ("skipped", "stale", "overlap", "error"):
+            r = self.rule_by_id.get(rule_id) or self._ask_rule
+            a, _, rest = context.partition("[")
+            match, _, z = rest.rpartition("]")
+            self.rv.add("skipped", r, hit, before=a, old=entry["old"] or match, new=entry["new"] if action != "error" else "",
+                        after=z, note=note or entry["note"], err=note if action == "error" else "")
+        elif action == "logged":
+            con.info(f"{rule_id}: {entry['old']} (paragraph {entry['para']}) {entry['note']}", "Rule")
 
     def _loop(self):
         import pythoncom
         pythoncom.CoInitialize()
         while True:
             job = self.jobs.get()
+            if job.get("type") in ("rv_show", "rv_reject", "rv_edit", "rv_restore"):
+                self._rv_do(job["type"], job)
+                self._set(rv_busy=False, rv_progress=None)
+                continue
             try:
                 self._set(busy=True, error=None)
+                keep_awake(True)
                 kind = job.get("type")
                 if kind == "attach":
                     self._attach(job)
@@ -124,6 +168,8 @@ class Runner:
                     self._scan(job)
                 elif kind == "run":
                     self._run(job)
+                elif kind in ("ask_plan", "ask_read", "ask_apply"):
+                    self._ask_do(kind, job)
                 elif kind == "val_load":
                     self._val_load()
                 elif kind == "validate":
@@ -140,6 +186,7 @@ class Runner:
                 self._set(status="error", message=str(e), error=traceback.format_exc(limit=3))
                 con.error(f"{type(e).__name__}: {e}", "Run")
             finally:
+                keep_awake(False)
                 if self.bridge:
                     try:
                         self.bridge.undo_end()
@@ -155,6 +202,35 @@ class Runner:
         self.bridge = WordBridge(self.doc_full)
         self._set(doc=self.bridge.name, status="attached", message=f"Attached to {self.bridge.name}")
         con.info(f"Attached to {self.bridge.name}", "Word")
+
+    # ------------------------------------------------------------ review after the run
+    def _rv_do(self, kind, job):
+        """Runs while Margo is otherwise idle; problems are shown on the card, never as a failed run."""
+        try:
+            if kind == "rv_show":
+                if not self.rv.show(job["id"]):
+                    con.warn("That place is no longer in the document", "Review")
+                return
+            if kind == "rv_edit":
+                done, failed = self.rv.edit(job["id"], job["text"])
+                con.ok("Your wording is in Word", "Review") if done else con.warn("The edit could not be made; see the note on the card", "Review")
+                self._set(rv_note={"n": self._st.get("rv_note", {}).get("n", 0) + 1, "done": done, "failed": failed, "edit": True})
+                return
+            if kind == "rv_restore":
+                done, failed = self.rv.restore(job["specs"], lambda k, n: self._set(rv_progress=[k, n]))
+                con.ok(f"Undone: {done} item(s)", "Review") if done else None
+                self._set(rv_note={"n": self._st.get("rv_note", {}).get("n", 0) + 1, "done": done, "failed": failed, "undo": True})
+                return
+            done, failed = self.rv.reject(job["ids"], lambda k, n: self._set(rv_progress=[k, n]))
+            if done:
+                con.ok(f"Rejected {done} item(s): the original text is back", "Review")
+            if failed:
+                con.warn(f"{failed} item(s) could not be rejected; see the note on each one", "Review")
+            self._set(rv_note={"n": self._st.get("rv_note", {}).get("n", 0) + 1, "done": done, "failed": failed})
+        except Exception as e:
+            con.error(f"{type(e).__name__}: {e}", "Review")
+            self._set(rv_note={"n": self._st.get("rv_note", {}).get("n", 0) + 1, "done": 0, "failed": 0,
+                               "error": "Word didn't respond. Is the document still open?"})
 
     # ------------------------------------------------------------ validation (reads only)
     def _val_load(self):
@@ -263,7 +339,8 @@ class Runner:
 
     def _ctx(self):
         b = self.bridge
-        return Ctx(b.snap, self.profile, self.lex, font=b.font, formatted=b.formatted, equations=b.equations)
+        return Ctx(b.snap, self.profile, self.lex, font=b.font, formatted=b.formatted, equations=b.equations,
+                   long_equations=b.long_equations)
 
     def _scan(self, job):
         self._snapshot()
@@ -305,8 +382,9 @@ class Runner:
                 mode = "FLAG_AUTO"
         if mode == FLAG and opts.get("skip_queries"):
             return "SKIP"
-        if getattr(hit, "ai", False) and not rule_all:
-            # Gemini suggestions always pause, even in "Don't ask" mode (only "accept all of this rule" skips it)
+        if getattr(hit, "ai", False) and not rule_all and not opts.get("after"):
+            # Gemini suggestions always pause when the run asks at all (only "accept all of this rule" skips it);
+            # with "Review afterwards" they are listed for review like every other change
             mode = {AUTO: CONFIRM, "FLAG_AUTO": FLAG}.get(mode, mode)
         return mode
 
@@ -362,11 +440,7 @@ class Runner:
         self._ai_job(ids)
         self._changed, self._declined = set(), set()
         con.info(f"Apply started: {len(ids)} rule(s), author “{self.author}”", "Run")
-        b = self.bridge
-        b.begin(self.author)
-        started = dt.datetime.now()
-        self._set(totals={})
-        try:
+        with self._writing():
             for k, rid in enumerate(ids):
                 if self._stop.is_set():
                     raise StopRun()
@@ -382,15 +456,187 @@ class Runner:
                     continue
                 self._apply_rule(r, hits, opts)
             self._follow_up(ids, opts)
+        self._all_done()
+
+    @contextlib.contextmanager
+    def _writing(self):
+        """Track changes on, a review list for them, and afterwards the log file and page numbers."""
+        b = self.bridge
+        b.begin(self.author)
+        if not self.rv.resume(b, self.author):
+            self.rv = Review(b, self.author)
+        started = dt.datetime.now()
+        self._set(totals={})
+        try:
+            yield
         finally:
             b.undo_end()
             b.end()
             path = self._write_log(started)
             self._set(log_file=path)
+            if self.rv.items:
+                self._set(message="Finding page numbers…")
+                try:
+                    self.rv.pages()
+                except Exception as e:
+                    con.warn(f"Page numbers are not available: {e}", "Review")
+
+    def _all_done(self):
         if not self._stop.is_set():
             t = self.state()["totals"]
             self._set(status="done", message="Finished: " + ", ".join(f"{v} {k}" for k, v in t.items()))
             con.ok("Apply finished: " + (", ".join(f"{v} {k}" for k, v in t.items()) or "nothing to change"), "Run")
+
+    # ------------------------------------------------------------ Ask (experimental), see rules/custom.py
+    def set_custom(self, saved):
+        """The scripts the user kept as rules."""
+        rules = [r for r in self.rules if not r.d.get("custom")]
+        for d in saved or []:
+            try:
+                rules.append(custom.make_rule(d))
+            except (custom.BadScript, KeyError, TypeError, AttributeError) as e:
+                con.warn(f"Your rule “{d.get('title') if isinstance(d, dict) else d}” can't be used: {e}", "Ask")
+        self.rules, self.rule_by_id = rules, {r.id: r for r in rules}
+
+    def _ask_set(self, **k):
+        with self.lock:
+            self._ask_n += 1
+            self.ask = {**self.ask, **k}
+
+    def ask_json(self):
+        a = self.ask
+        out = {k: a.get(k) for k in ("step", "request", "kind", "title", "explain", "section", "warn", "error", "paras", "chars", "summary", "model")}
+        out["steps"], out["where"] = custom.describe(a["steps"], a["roles"], a["section"]) if a.get("steps") else ([], "")
+        out["items"] = [{"n": n, **{k: i[k] for k in ("para", "before", "old", "new", "after", "query", "note", "warn", "advice", "fmt")}}
+                        for n, i in enumerate(a.get("items") or [])]
+        return out
+
+    def _ask_do(self, kind, job):
+        svc = ai.get()
+        if svc:
+            svc.cancel.clear()
+        try:
+            if kind == "ask_apply":
+                return self._ask_apply(job)
+            if not svc or not svc.ready():
+                raise ai.AIError("Turn on AI assist and add a Gemini key in Settings first.")
+            getattr(self, "_" + kind)(svc, job)
+            self._set(status="asked", message="Ready")
+        except (StopRun, ai.AICancelled):
+            if kind == "ask_apply":                # what was changed so far stays, and is in the review list
+                self._ask_set(step="applied", items=[])
+                raise StopRun()
+            self._ask_set(step="stopped")
+            self._set(status="asked", message="Stopped")
+        except Exception as e:
+            known = isinstance(e, (ai.AIError, ValueError))
+            if not known:
+                traceback.print_exc()
+            con.error(str(e) if known else f"{type(e).__name__}: {e}", "Ask")
+            text = str(e)
+            if isinstance(e, ai.AIError) and re.search(r"quota|rate.?limit|resting|high demand|overloaded", text, re.I):
+                text = "Gemini's limit for your key is used up for now, or Gemini is busy. Wait a minute and try again. The Console has the details."
+            self._ask_set(step="error", error=text)
+            self._set(status="asked", message="Ready")
+        finally:
+            if svc:
+                svc.cancel.clear()
+
+    def _ask_plan(self, svc, job):
+        self.ask = {"step": "busy", "request": job["text"]}
+        self._ask_n += 1
+        self._set(status="asking", message="Gemini is working out how to do it…", progress=[0, 0])
+        p = custom.plan(svc, job["text"], _language(self.profile))
+        if self._stop.is_set():
+            raise StopRun()
+        self.ask.update(p, model=svc.model)
+        self._ask_new_rule()
+        if p["kind"] == "answer":
+            return self._ask_set(step="answer")
+        self._snapshot()
+        if p["kind"] != "script":
+            return self._ask_consent()
+        self._set(message="Looking for the places…")
+        hits = scan_rule(self._ask_rule, self._ctx())
+        groups = {}
+        for h in hits:
+            groups.setdefault((h.para, h.start, h.end), []).append(h)
+        self._ask_items([{"para": k[0], "start": k[1], "end": k[2], "old": hs[0].old, "new": hs[0].new, "hits": hs,
+                          "query": next((h.query for h in hs if h.query), ""), "note": "", "warn": "", "advice": False}
+                         for k, hs in groups.items()])
+
+    def _ask_new_rule(self):
+        a = self.ask
+        d = {"id": f"ASK-{self._ask_n}", "title": a["title"], "explain": a["explain"], "request": a["request"],
+             "steps": a["steps"] or [{"find": "x", "action": "delete"}], "roles": a["roles"], "section": a["section"]}
+        self._ask_rule = custom.make_rule(d)
+
+    def _ask_consent(self):
+        ps = custom.scope(self.bridge.snap, self.ask["roles"], self.ask["section"])
+        if not ps:
+            raise ai.AIError("There is no text of that kind in this document.")
+        self._ask_set(step="consent", paras=len(ps), chars=sum(len(p.text) for p in ps))
+
+    def _ask_read(self, svc, job):
+        """The user agreed to send the text (or asks for it because the script found nothing)."""
+        a = self.ask
+        if a.get("kind") not in ("script", "edit", "advice"):
+            raise ai.AIError("Write a request first.")
+        if job.get("consent") is not True:
+            a.update(kind="edit", steps=[], warn="", items=[])
+            self._snapshot()
+            self._ask_new_rule()
+            return self._ask_consent()
+        self._snapshot()
+        ps = custom.scope(self.bridge.snap, a["roles"], a["section"])
+        self._set(status="asking", message="Gemini is reading the text…", progress=[0, 0])
+        advice = a["kind"] == "advice"
+        got, summary = custom.read(svc, ps, a["request"], self.profile, advice,
+                                   lambda i, n: self._set(message=f"Gemini is reading the text… part {i} of {n}", progress=[i, n]))
+        if self._stop.is_set():
+            raise StopRun()
+        a["summary"] = summary
+        self._ask_items(custom.suggestions(self._ctx(), self._ask_rule, got, advice))
+
+    def _ask_items(self, items):
+        texts = {p.idx: p.text for p in self.bridge.snap.paras}
+        for i in items:
+            c = self._context(texts[i["para"]], i["start"], i["end"], 60)
+            i.update(before=c["before"], after=c["after"], text=texts[i["para"]], fmt=_fmt_desc(i["hits"][0]))
+            for h in i["hits"]:
+                h.ai, h.rule_id = True, self._ask_rule.id
+        con.ok(f"“{self.ask['title']}”: {len(items)} place(s)", "Ask")
+        self._ask_set(step="results", items=items)
+
+    def _ask_apply(self, job):
+        a, r = self.ask, self._ask_rule
+        items = [a["items"][n] for n in sorted(set(job["ids"])) if 0 <= n < len(a.get("items") or [])]
+        if a.get("step") != "results" or not items:
+            raise ValueError("Nothing was chosen.")
+        self.author = (job.get("author") or "").strip() or self.author or "CE"
+        self._snapshot()
+        # the document may have changed since the preview: find each paragraph again by its text
+        where = {}
+        for p in self.bridge.snap.paras:
+            where.setdefault(p.text, []).append(p.idx)
+        hits, lost, moved = [], 0, {}
+        for i in items:
+            same = where.get(i["text"])
+            if not same:
+                lost += 1
+                continue
+            to = moved.setdefault(i["para"], min(same, key=lambda k: abs(k - i["para"])))
+            hits += [dataclasses.replace(h, para=to) for h in i["hits"]]
+        hits.sort(key=lambda h: (h.para, h.start))
+        con.info(f"Ask: applying “{r.title}” to {len(items)} place(s), author “{self.author}”", "Run")
+        self._changed, self._declined = set(), set()
+        with self._writing():
+            self._set(status="running", message=r.title, progress=[1, 1])
+            self._apply_rule(r, hits, {"accept_all": True, "after": True})
+        if lost:
+            con.warn(f"{lost} place(s) were left out: the text was changed since the preview", "Ask")
+        self._ask_set(step="applied", items=[])
+        self._all_done()
 
     def _follow_up(self, ids, opts, rounds=2):
         """One rule's change can create work for a rule that already ran (e.g. 'mins' -> 'min' then needs the
@@ -437,7 +683,12 @@ class Runner:
             eq = hit.eq
             a, z = eq["start"] + shift, eq["end"] + shift
             mode = self._effective_mode(hit, opts, rule_all)
+            self._by_user = mode in (CONFIRM, FLAG) or rule_all
             ctx_str = f"[{eq['label']}]"
+            if eq.get("inline"):
+                self._log(r.id, "skipped", hit, old=eq["label"], new="", context=ctx_str,
+                          note="Word can't break an equation that shares its line with other text, such as its number. Please break it by hand.")
+                continue
             if mode in (CONFIRM, FLAG):
                 b.undo_end()
                 b.select_range(a, z)
@@ -462,7 +713,11 @@ class Runner:
                     rule_all = True
                 b.screen(False)
             try:
-                delta = b.apply_eq(a, z, eq)
+                if eq.get("breaks"):
+                    places = b.break_eq(a, z, eq)
+                    delta = None if not places else 0          # nothing left to do: the layout changed since
+                else:
+                    delta = b.apply_eq(a, z, eq)
             except Exception as e:
                 self._log(r.id, "error", hit, old=eq["label"], note=f"equation edit failed: {e}")
                 continue
@@ -474,6 +729,8 @@ class Runner:
                 b.refresh_para(hit.para)
             except Exception:
                 pass
+            self._note(self.rv.equation, r, hit, a, z + delta, "accepted" if self._by_user else "",
+                       places if eq.get("breaks") else None)
             self._log(r.id, "applied", hit, old=eq["label"], new=eq["new_label"], context=ctx_str)
         b.undo_end()
         b.screen(True)
@@ -506,6 +763,7 @@ class Runner:
                 self._log(r.id, "overlap", hit, note="overlaps an earlier change; skipped")
                 continue
             mode = self._effective_mode(hit, opts, rule_all)
+            self._by_user = mode in (CONFIRM, FLAG) or rule_all
             text = b.current_text(i)
             ctxt = self._context(text, start, start + len(hit.old))
             ctx_str = ctxt["before"][-40:] + "[" + ctxt["match"] + "]" + ctxt["after"][:40]
@@ -564,6 +822,7 @@ class Runner:
                 continue
             before_len = len(b.current_text(i))
             try:
+                pre = self._note(self.rv.before_edit, i, start, hit, new_text)
                 done = self._apply_with_retry(hit, start, new_text, deltas.get(i, 0))
             except Exception as e:
                 self._log(r.id, "error", hit, note=f"apply failed: {e}")
@@ -575,6 +834,10 @@ class Runner:
             if not done:
                 self._log(r.id, "stale", hit, note="Word was busy and the text changed; skipped")
                 continue
+            seen = "accepted" if self._by_user else ""
+            if not pre or not self._note(self.rv.after_edit, pre, r, hit, _fmt_desc(hit), seen):
+                self.rv.add("changes", r, hit, seen, before=ctxt["before"], old=hit.old, after=ctxt["after"],
+                            new=(hit.new if new_text is None else new_text) or hit.old, fmt=_fmt_desc(hit), note=hit.note)
             after_len = len(b.current_text(i))
             deltas[i] = deltas.get(i, 0) + (after_len - before_len)
             self._changed.add(i)
@@ -591,6 +854,16 @@ class Runner:
                     c[r.id] -= 1
         b.undo_end()
         b.screen(True)
+
+    def _note(self, fn, *a):
+        """Record a change for the review. Recording must never cost the edit itself: on a problem the change
+        stays in Word and is listed without its position."""
+        from word_bridge import retry_busy
+        try:
+            return retry_busy(fn, *a)
+        except Exception as e:
+            con.warn(f"A change could not be linked to its place in Word: {e}", "Review")
+            return None
 
     def _apply_with_retry(self, hit, start, new_text, delta, tries=40):
         """Apply a hit; if Word rejects a call because it is busy, wait, re-read the paragraph and continue
@@ -640,6 +913,7 @@ class Runner:
                     time.sleep(0.25)
                     if self.bridge.has_comment(hit.para, q):
                         break
+            self._note(self.rv.comment, r, hit, start, q, "accepted" if self._by_user else "")
             self._log(r.id, "queried", hit, new=q, context=ctx_str)
         except Exception as e:
             self._log(r.id, "error", hit, note=f"comment failed: {e}")
@@ -666,5 +940,7 @@ def _fmt_desc(hit):
     for off, ln, props in hit.new_fmt or []:
         out.append(", ".join(f"{k}={'on' if v else 'off'}" for k, v in props.items()) + " (new text)")
     if getattr(hit, "append", None):
-        out.append(f"adds {len(hit.append)} paragraphs after this one, starting “{hit.append[0][1][:60]}”")
+        n, first = len(hit.append), hit.append[0][1]
+        out.append(f"adds a paragraph {'before' if hit.before else 'after'} this one: “{first[:90]}”" if n == 1 else
+                   f"adds {n} paragraphs {'before' if hit.before else 'after'} this one, starting “{first[:60]}”")
     return "; ".join(out)

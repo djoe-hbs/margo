@@ -36,6 +36,73 @@ def binomial_italic(ctx, rule):
     return hits
 
 
+def _derived_words(ctx):
+    """lower-case derived word -> taxon: the list, plus regular forms of the families named in this document
+    (Libellulidae -> libellulid, libellulids; Felinae -> feline; Cactaceae -> cactaceous)."""
+    out = {}
+    for word, taxon in ctx.lex.map("derived_taxa.tsv").items():
+        w = word.replace("(s)", "")
+        out[w] = taxon
+        if w != word:
+            out[w + "s"] = taxon
+    for p in ctx.snap.paras:
+        for m in re.finditer(r"\b([A-Z][a-z]{3,})(idae|inae|aceae)\b", p.text):
+            stem, end = m[1].lower(), m[2]
+            for form in {"idae": ("id", "ids"), "inae": ("ine", "ines"), "aceae": ("aceous",)}[end]:
+                out.setdefault(stem + form, m[0])
+    return out
+
+
+_STARTS = re.compile(r"(?:^|[.!?:]['\u2019\u201d\")\]]*\s+|^\s*\W?\w{1,3}[.)]\s+|[\u2022\u2013\u2014]\s*)['\u2018\u201c\"(\[]*$")
+_CAP_WORD = re.compile(r"[A-Z][\w'\u2019-]*")
+
+
+@handler("derived_taxa")
+def derived_taxa(ctx, rule):
+    """ACT 14.5.12: words derived from a genus or higher taxon are roman and lower case."""
+    words = _derived_words(ctx)
+    if not words:
+        return []
+    rx = re.compile(r"(?<![\w-])(" + "|".join(sorted(map(re.escape, words), key=len, reverse=True)) + r")(?![\w])", re.I)
+    italic = {}
+    for pi, s, e, _x in sorted(ctx.formatted("italic"), key=lambda f: f[:3]):
+        have = italic.setdefault(pi, [])
+        if have and s <= have[-1][1]:
+            have[-1][1] = max(e, have[-1][1])
+        else:
+            have.append([s, e])
+    hits = []
+    for p, m in finditer(ctx, rule, rx, roles=BODY_ROLES + ["heading"]):
+        s, e, w = m.start(), m.end(), m[0]
+        note = f"ACT 14.5.12: derived from {words[w.lower()]}"
+        fmt = []
+        for a, b in italic.get(p.idx, []):
+            if not (a < e and s < b):
+                continue
+            span = p.text[a:b].strip()
+            if a >= s and b <= e or span.lower() == w.lower():
+                fmt = [(max(a, s), min(b, e), {"italic": False})]
+            elif len(span.split()) <= 3 and span[len(span.split()[0]):] == span[len(span.split()[0]):].lower() \
+                    and p.text[s:e].strip() == span[:e - s]:
+                fmt = [(a, b, {"italic": False})]          # streptococcal infection: the whole phrase
+            # longer italic text is a title or emphasis: left alone
+        new = None
+        if w[0].isupper() and w[1:].islower() and p.role != "heading" and not _STARTS.search(p.text[:s]):
+            before = re.search(r"([\w'\u2019-]+)\s+$", p.text[:s])
+            after = re.match(r"[\s-]+([\w'\u2019-]+)", p.text[e:])
+            # next to another capitalized word it is part of a name (Feline Research Trust, American Canine Society)
+            first = before and _STARTS.search(p.text[:before.start()])
+            name = after and _CAP_WORD.fullmatch(after[1]) or before and _CAP_WORD.fullmatch(before[1]) and not first
+            if not name:
+                new = w[0].lower()
+        if new:
+            hits.append(mk(rule, p, s, s + 1, new, note=note))
+        if fmt:
+            a, b, _f = fmt[0]
+            hits.append(mk(rule, p, a, b, None, fmt=fmt, note=note + "; roman"))
+    return hits
+
+
 @handler("genus_abbreviation")
 def genus_abbreviation(ctx, rule):
     genera = ctx.lex.list("genera.txt")
