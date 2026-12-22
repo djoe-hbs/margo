@@ -1,4 +1,4 @@
-// Margo 1.3.0 – front end (pywebview js_api bridge). Motion and sound: fx.js
+// Margo 1.3.1 – front end (pywebview js_api bridge). Motion and sound: fx.js
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // make invisible characters visible in previews

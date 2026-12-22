@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-22
+
 ### Changed
 - **Equation callouts**: the number of a cited equation is always in brackets, also if the number in the equation image has none:
   `Eq. 2.1` → `Eq. (2.1)`. `(Eq. 2.1)` stays, because the callout itself is in brackets. The rule now also covers `Equation 2.1`
@@ -259,6 +261,7 @@ Changes from a reviewer's feedback on a sample chapter.
   tracked changes and `AU:` queries, with Auto, Ask and Query modes, title profiles, CSV run logs and a
   standalone `Margo.exe`.
 
+[1.3.1]: #131---2026-12-22
 [1.3.0]: #130---2026-12-22
 [1.2.3]: #123---2026-12-22
 [1.2.2]: #122---2026-12-22

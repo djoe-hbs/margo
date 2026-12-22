@@ -6,7 +6,7 @@
 
 **A copyediting assistant for Microsoft Word that applies the Wiley ACT Guidelines (CE v6.9.1) to the chapter you have open, as tracked changes and author queries you review.**
 
-![Version](https://img.shields.io/badge/version-1.3.0-1f3a8a)
+![Version](https://img.shields.io/badge/version-1.3.1-1f3a8a)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4)
 ![Microsoft Word](https://img.shields.io/badge/Microsoft%20Word-desktop-2b579a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
