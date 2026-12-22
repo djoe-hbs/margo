@@ -170,3 +170,41 @@ def test_two_tables_stay_apart():
         p.idx = k
     hits = scan_rule(RULES["9.12"], Ctx(Snapshot(ps), PROFILE, LEX))
     assert [(h.para, h.append[0][1]) for h in hits if h.append] == [(4, NOTE), (9, NOTE)]
+
+
+def callout(text, locked=()):
+    p = Para(0, text, locked=list(locked))
+    return apply_hits_to_text(text, scan_rule(RULES["14.2-callout"], Ctx(Snapshot([p]), PROFILE, LEX)))
+
+
+@pytest.mark.parametrize("src, exp", [
+    ("From Eq. 2.1 we get", "From Eq. (2.1) we get"),
+    ("From Eq. 2.1.", "From Eq. (2.1)."),
+    ("shown (Eqn 2.12) here", "shown (Eq. 2.12) here"),
+    ("shown (Equation 2.1) here", "shown (Eq. 2.1) here"),
+    ("the result (see Eq. 2.1 for details)", "the result (see Eq. (2.1) for details)"),
+    ("Equation 2.1 shows this.", "Equation (2.1) shows this."),
+    ("from equations 2.1 and 2.2", "from Eqs. (2.1) and (2.2)"),
+    ("from Eqs. 2.1, 2.2, and 2.3 here", "from Eqs. (2.1), (2.2), and (2.3) here"),
+    ("from Eqs. 2.10\u20132.12 here", "from Eqs. (2.10)\u2013(2.12) here"),
+    ("from Eq. (2.1) and 2.2 here", "from Eqs. (2.1) and (2.2) here"),
+    ("from Eq. 5 and Eq. A.1 here", "from Eq. (5) and Eq. (A.1) here"),
+    ("from Eq. 2.1a and Eq. 2-1 here", "from Eq. (2.1a) and Eq. (2-1) here"),
+    ("from Eq. 2.1 and 5.2 g of salt", "from Eq. (2.1) and 5.2 g of salt"),
+])
+def test_equation_number_in_brackets(src, exp):
+    assert callout(src) == exp
+    assert callout(exp) == exp
+
+
+@pytest.mark.parametrize("text", [
+    "shown (Eq. 2.1) here", "shown (Eq. 2.12) here", "from Eq. (2.1) here", "shown (Eqs. 2.1 and 2.2) here", "from Eqs. (2.1, 2.2) here",
+    "one equation 2.5 times larger", "two equations 5 mm apart", "the equation 2x + 3 = 7", "with 1.5 eq. 2-butanone", "kg CO2-eq. 5.2",
+])
+def test_equation_callout_left_alone(text):
+    assert callout(text) == text
+
+
+def test_equation_callout_that_is_a_cross_reference_field():
+    assert callout("From Eq. 2.1 we get", [(9, 12)]) == "From Eq. (2.1) we get"          # brackets around the field
+    assert callout("From Eq. 2.1 we get", [(5, 12)]) == "From Eq. 2.1 we get"            # all of it is the field

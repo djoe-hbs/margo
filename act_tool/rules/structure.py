@@ -2,8 +2,9 @@
 import re
 from collections import defaultdict
 
-from core import AUTO, CONFIRM, EN, FLAG, THIN
+from core import AUTO, CONFIRM, EN, FLAG, THIN, in_locked
 from engine import BODY_ROLES, finditer, handler, mk, paras
+from rules.numbers import SINGLE_UNITS, units
 
 MINOR = {"a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off",
          "on", "per", "to", "up", "via", "vs", "vs.", "from", "into", "onto", "over", "with", "than", "upon",
@@ -529,27 +530,99 @@ def equation_punctuation(ctx, rule):
     return hits
 
 
+# an equation number: 2.1, 2.12a, 2.1a,b, 5, 2.1.3, A.1, S3 (not the start of a longer number or word)
+_EQ_NUM = r"(?:[A-Z]\.?)?\d+(?:\.\d+)*(?:[a-z](?:\s?[,\u2013-]\s?[a-z])*)?(?![A-Za-z0-9]|\.\d)"
+_EQ_JOIN = r"\s*(?:,\s*(?:and|or|to)\b|,|&|\u2013|-|\b(?:and|or|to)\b)\s*"
+# not "1.5 eq. 2-butanone" or "CO2-eq." (equivalents)
+EQ_CALL_RX = re.compile(rf"(?<![\w-])(?<!\d\s)([Ee]q(?:uation|n)?s?)\b(\.?\s*)(?:({_EQ_NUM})|\((?=\s?{_EQ_NUM})[^()]*\))")
+EQ_MORE_RX = re.compile(rf"({_EQ_JOIN})(?:({_EQ_NUM})|\(({_EQ_NUM})\))")
+# a number that is a quantity or part of a formula: "2.5 times", "5 %", "2 + x"
+EQ_QUANTITY_RX = re.compile(r"\s*(?:[%\u00b0=+\u2212\u00d7*/^<>]|-?(?:times|fold|percent|years?|hours?|days?|minutes?)\b)")
+
+
+def _shape(num):
+    return re.match(r"[A-Z]", num) is not None, num.count(".")
+
+
+def _eq_callout(ctx, t, m):
+    """One callout from its label to its last number: (end, numbers [(start, end, bracketed)], new text without the
+    label), or None if the number is not an equation number."""
+    if "quantity_units" not in ctx.cache:
+        us = sorted(set(units(ctx) + SINGLE_UNITS + ["s", "h"]), key=len, reverse=True)
+        ctx.cache["quantity_units"] = re.compile(r"\s?(?:" + "|".join(map(re.escape, us)) + r")(?![A-Za-z])")
+
+    def quantity(end):
+        return EQ_QUANTITY_RX.match(t, end) or ctx.cache["quantity_units"].match(t, end)
+    if m.group(3) and m.group(1).startswith("equation") and quantity(m.end()):
+        return None                                      # "one equation 2.5 times larger"
+    if not m.group(3):                                   # already in brackets, perhaps several: (2.1), (2.1, 2.2)
+        nums = [(m.end(2) + 1, m.end() - 1, True)]
+    else:
+        nums = [(m.start(3), m.end(3), False)]
+    first = t[nums[0][0]:nums[0][1]].strip()
+    plural, end = m.group(1).lower().endswith("s"), m.end()
+    dash = None if plural or not m.group(3) else re.match(r"-\d+(?![\w.]*\d)", t[end:])
+    if dash and first.isdigit():                         # numbered 2-1, 2-2
+        end += dash.end()
+        return end, [(m.start(3), end, False)]
+    while re.fullmatch(_EQ_NUM, first):
+        k = EQ_MORE_RX.match(t, end)
+        if not k:
+            break
+        g = 2 if k.group(2) else 3
+        num = k.group(g)
+        if _shape(num) != _shape(first) or (g == 2 and quantity(k.end())):
+            break
+        if not plural:                                   # "Eq. 2.1 and 2.2", but not "Eq. 5 and 6 samples"
+            if "." in first:
+                if num.rsplit(".", 1)[0] != first.rsplit(".", 1)[0]:
+                    break
+            elif not re.match(r"\s*(?:[.,;:)]|$)", t[k.end():]):
+                break
+        nums.append((k.start(g), k.end(g), g == 3))
+        end = k.end()
+    return end, nums
+
+
 @handler("equation_callouts")
 def equation_callouts(ctx, rule):
+    """The number of a cited equation is in brackets: "Eq. (2.1)", or "(Eq. 2.1)" when the callout itself is in
+    brackets. It doesn't matter whether the number beside the equation (often in a picture) has brackets."""
     hits = []
-    roles = ["text", "abstract", "list", "fig_caption", "table_caption"]
-    for p, m in finditer(ctx, rule, r"\b(Eqs?|Eqns?)\.?\s*(\d+\.\d+)(?!\))((?:\s*(?:,|and|&|–|-|to)\s*\d+\.\d+)*)", roles=roles):
-        s = "s" if m.group(1).lower().endswith("s") and m.group(3) else ""
-        nums = re.findall(r"\d+\.\d+", m.group(0))
-        joiner = re.findall(r"\s*(?:,|and|&|–|-|to)\s*", m.group(3))
-        new = f"Eq{'s' if len(nums) > 1 else ''}. ({nums[0]})"
-        for j, n in zip(joiner, nums[1:]):
-            new += j + f"({n})"
-        if new != m.group(0):
-            hits.append(mk(rule, p, m.start(), m.end(), new, note="equation callout: Eq. (2.1) (style sheet)"))
-    for p, m in finditer(ctx, rule, r"\bEqn?s?\.?\s*(?=\(\d)", roles=roles):
-        if m.group(0).startswith(("Eq. ", "Eqs. ")):
+    roles = ["text", "abstract", "list", "fig_caption", "table_caption", "table_cell", "table_note"]
+    for p, m in finditer(ctx, rule, EQ_CALL_RX, roles=roles):
+        t = p.text
+        got = _eq_callout(ctx, t, m)
+        if not got:
             continue
-        s = "s" if "s" in m.group(0) else ""
-        hits.append(mk(rule, p, m.start(), m.end(), f"Eq{s}. ", note="equation callout: Eq."))
-    for p, m in finditer(ctx, rule, r"(?<=[a-z,] )(?:[Ee]quation)\s*\(?(\d+\.\d+)\)?", roles=roles):
-        hits.append(mk(rule, p, m.start(), m.end(), f"Eq. ({m.group(1)})", mode=CONFIRM,
-                       note="equation callout: Eq. (2.1) mid-sentence"))
+        end, nums = got
+        word = m.group(1).lower().startswith("equation")
+        before = t[:m.start()]
+        starts = re.search(r"(?:^|[.?!][\u201d\u2019\")\]]*\s)\s*[\u201c\"]?$", before) is not None
+        inside = [t[a:b] for a, b, _ in nums]
+        many = len(nums) > 1 or (m.group(1).lower().endswith("s") and re.search(r"[,\u2013&-]|\band\b|\bto\b", inside[0]))
+        if word and starts and m.group(1)[0] == "E":     # a sentence starts with the full word
+            label, gap, mode = "Equation" + "s" * bool(many), " ", rule.mode
+        else:
+            label, gap, mode = "Eq" + "s" * bool(many) + ".", " ", CONFIRM if word else rule.mode
+        # "(Eq. 2.1)", "(see Eqs. 2.1 and 2.2)": the brackets around the callout are enough
+        bare = not any(br for *_, br in nums) and t[end:end + 1] == ")" and before.count("(") > before.count(")")
+        edits = [(m.start(), m.end(2), label + gap)]
+        for a, b, br in nums:
+            if not (br or bare):
+                edits += [(a, a, "("), (b, b, ")")]
+        edits = [e for e in edits if t[e[0]:e[1]].replace("\u00a0", " ") != e[2]]
+        if not edits:
+            continue
+        note = "equation callout: Eq. (2.1) or (Eq. 2.1)"
+        if in_locked(p, m.start(), end):                 # a cross-reference field: put the brackets around it
+            if not any(in_locked(p, a, b) for a, b, _ in edits):
+                hits += [mk(rule, p, a, b, x, mode=mode, note=note) for a, b, x in edits]
+            continue
+        new, at = "", m.start()
+        for a, b, x in edits:
+            new, at = new + t[at:a] + x, b
+        hits.append(mk(rule, p, m.start(), end, new + t[at:end], mode=mode, note=note))
     return hits
 
 

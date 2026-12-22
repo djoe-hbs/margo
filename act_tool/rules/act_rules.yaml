@@ -587,8 +587,8 @@ rules:
 - id: "14.2-callout"
   group: "14.1 Maths & equations"
   act: "14.2"
-  title: "Equation callouts “Eq. (2.1)”"
-  text: "Citation: Eq. (2.1) (style sheet)."
+  title: "Equation callouts “Eq. (2.1)” or “(Eq. 2.1)”"
+  text: "The equation number is in brackets in the callout, also if the number beside the equation or in its image has none (2.1): Eq. (2.1), or (Eq. 2.1) when the whole callout is in brackets."
   mode: AUTO
   lang: en
   handler: equation_callouts

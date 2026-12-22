@@ -637,7 +637,7 @@ tabs:
     what: Follow the displayed equation examples. Number equations cited in the text. Other equations may remain
       unnumbered.
   - item: Callout
-    what: Eq. (16.1)
+    what: Eq. (16.1) or (Eq. 16.1), also if the number in the equation image has no brackets.
     rules:
     - 14.2-callout
   - item: Exception

@@ -647,8 +647,10 @@ class WordBridge:
 
     def _rng(self, i, s, e):
         a = self.pos(i, s)
-        b = self.pos(i, e - 1) + u16(self.maps[i].text[e - 1]) if e > s else a
-        return self.doc.Range(a, b)
+        if e <= s:                                       # an insertion point
+            a = self._beside_field(i, a)
+            return self.doc.Range(a, a)
+        return self.doc.Range(a, self.pos(i, e - 1) + u16(self.maps[i].text[e - 1]))
 
     def _vis_index(self, i, dp):
         """Visible python index of document position dp inside paragraph i."""
@@ -1013,6 +1015,23 @@ class WordBridge:
             if com:
                 setattr(r.Font, com, bool(val))
 
+    def _beside_field(self, i, dp):
+        """An insertion point at the edge of a field's result, moved out of the field: text inside it is lost when
+        Word updates the field."""
+        if not (self.snap and self.snap.paras[i].locked):
+            return dp
+        try:
+            for f in self._para_range(i).Fields:
+                first, last = f.Code.Start - 1, f.Result.End + 1
+                if first < dp < last:
+                    if dp <= f.Result.Start:
+                        dp = first
+                    elif dp >= f.Result.End:
+                        dp = last
+        except Exception:
+            pass
+        return dp
+
     def replace(self, i, s, e, old, new):
         """Tracked minimal replacement of visible span [s, e) (text old) by new."""
         pre, omid, nmid = minimal_diff(old, new)
@@ -1020,8 +1039,8 @@ class WordBridge:
         if omid and not nmid:
             self._rng(i, a, b).Delete()
         elif not omid:
-            dp = self.pos(i, a)
-            r = self.doc.Range(dp, dp)
+            r = self._rng(i, a, a)
+            dp = r.Start
             r.InsertAfter(nmid)
             # inherit formatting from the preceding visible character (not hidden deleted text)
             if a > 0:

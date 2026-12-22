@@ -7,7 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Equation callouts**: the number of a cited equation is always in brackets, also if the number in the equation image has none:
+  `Eq. 2.1` → `Eq. (2.1)`. `(Eq. 2.1)` stays, because the callout itself is in brackets. The rule now also covers `Equation 2.1`
+  at the start of a sentence, `Eqn`, `eq.`, lists and ranges of any length, numbers such as `5`, `2.1a` and `A.1`, table cells
+  and notes, and numbers that are Word cross-references.
+
 ### Fixed
+- `(Eq. 2.12)` with a number of two or more digits after the point became `(Eq. (2.1)2)`.
+- Text added directly beside a Word field, such as a cross-reference, could land inside the field and disappear when Word updated it.
 - The help text of buttons such as **Sounds** and **Light / dark** was hidden behind the panel below. It now always appears on
   top and stays inside the window.
 
