@@ -250,8 +250,9 @@ rules:
 - id: "SI-percent"
   group: "2 Numbers & units"
   act: "2.27"
-  title: "Percent closed up (30%)"
-  text: "Percentages: use % symbol; 30–100% (style sheet)."
+  title: "Percent: % symbol, closed up (30%)"
+  text: "Percentages: use the % symbol after a number, closed up: 64 percent → 64%, 75 per cent → 75%, 30 % → 30%;
+    ranges 30–100% (style sheet)."
   mode: AUTO
   lang: en
   handler: percent

@@ -103,6 +103,24 @@ def test_percent_range_unit_once(src, exp):
     assert run("SS-range-unit", src) == exp
 
 
+@pytest.mark.parametrize("src, exp", [
+    ("Removal was 64 percent after 2 hours.", "Removal was 64% after 2 hours."),
+    ("Removal was 75 per cent after 2 hours.", "Removal was 75% after 2 hours."),
+    ("A 10-percent rise and 12.5\u00a0percent fall.", "A 10% rise and 12.5% fall."),
+    ("Removal fell by 30 Percent overall.", "Removal fell by 30% overall."),
+    ("The 30 % share and the percentage, the 90th percentile.", "The 30% share and the percentage, the 90th percentile."),
+    ("The percent removal was high.", "The percent removal was high."),
+    ("Ten percent of the samples failed.", "Ten percent of the samples failed."),
+])
+def test_percent_symbol_after_a_number(src, exp):
+    assert run("SI-percent", src) == exp
+
+
+def test_percent_words_in_a_range_give_the_symbol_once():
+    text = run("SI-percent", "Removal was 64 percent-100 percent in all runs.")
+    assert run("SS-range-unit", text) == "Removal was 64–100% in all runs."
+
+
 @pytest.mark.parametrize("rid, src, exp", [
     ("SI-mol", "a yield of 4 moles of product per mole of feed", "a yield of 4 mol of product per mole of feed"),
     ("SI-mol", "with 2.5 mmoles of acid", "with 2.5 mmol of acid"),

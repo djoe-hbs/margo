@@ -174,7 +174,14 @@ tabs:
   - item: Exception
     what: '% has no space.'
     rules:
-    - SI-percent
+    - rule: SI-percent
+      old: '^\s+$'
+  - item: Percent symbol
+    what: Use % after a number, not percent or per cent; in a range give it once, 64–100%.
+    extra: true
+    rules:
+    - rule: SI-percent
+      old: '(?i)per\W?cent'
   - item: Unit + unit
     what: Prefer negative superscripts to a solidus in compound units.
     rules:

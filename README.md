@@ -6,11 +6,11 @@
 
 **A copyediting assistant for Microsoft Word that applies the Wiley ACT Guidelines (CE v6.9.1) to the chapter you have open, as tracked changes and author queries you review.**
 
-![Version](https://img.shields.io/badge/version-1.2.1-1f3a8a)
+![Version](https://img.shields.io/badge/version-1.2.2-1f3a8a)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4)
 ![Microsoft Word](https://img.shields.io/badge/Microsoft%20Word-desktop-2b579a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
-![Tests](https://img.shields.io/badge/tests-214%20passing-2e7d32)
+![Tests](https://img.shields.io/badge/tests-222%20passing-2e7d32)
 ![License](https://img.shields.io/badge/license-proprietary-b91c1c)
 
 <img src="docs/images/margo-review.png" alt="Margo pausing on a change for review, with the rule list on the left" width="860">
@@ -204,7 +204,7 @@ limited evidence, so expect these figures to change with other titles.
 
 ```bat
 cd act_tool
-python -m pytest tests -q          :: 214 tests, no Word needed
+python -m pytest tests -q          :: 222 tests, no Word needed
 build_exe.bat                      :: builds dist\Margo.exe
 ```
 

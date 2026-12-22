@@ -5,6 +5,14 @@ All notable changes to Margo are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Margo uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-22
+
+### Changed
+- **Percent: % symbol, closed up** now also writes the word after a number as the symbol: `64 percent` → `64%`,
+  `75 per cent` → `75%`, `a 10-percent rise` → `a 10% rise`. Words without a number, such as `ten percent` or
+  `the percent removal`, are left alone. With **Ranges: unit once**, `64 percent-100 percent` and `64%-100%`
+  become `64–100%`.
+
 ## [1.2.1] - 2026-12-21
 
 ### Changed
@@ -163,6 +171,7 @@ Changes from a reviewer's feedback on a sample chapter.
   tracked changes and `AU:` queries, with Auto, Ask and Query modes, title profiles, CSV run logs and a
   standalone `Margo.exe`.
 
+[1.2.2]: #122---2026-12-22
 [1.2.1]: #121---2026-12-21
 [1.2.0]: #120---2026-12-21
 [1.1.0]: #110---2026-12-18

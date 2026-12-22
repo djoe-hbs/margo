@@ -135,11 +135,17 @@ def degree_celsius(ctx, rule):
 
 @handler("percent")
 def percent(ctx, rule):
-    if ctx.profile.get("numbers", {}).get("percent_space", False):
-        return []
+    """64 percent / 75 per cent -> 64% / 75%; 30 % -> 30% (closed up unless the profile spaces it)."""
+    spaced = ctx.profile.get("numbers", {}).get("percent_space", False)
+    sym = "\u00a0%" if spaced else "%"
     hits = []
-    for p, m in finditer(ctx, rule, r"(?<=\d)[    ]+%", roles=ALL_NUM_ROLES):
-        hits.append(mk(rule, p, m.start(), m.end(), "%", note="% closed up (style sheet)"))
+    # the word after a number: "64 percent", "75 per cent", "64-percent", "5 Percent" (title-case heading)
+    rx = r"(?<=\d)(?:[\s\u00a0\u2009\u202f]*|-)(?i:per[\s\u00a0-]?cent)\b"
+    for p, m in finditer(ctx, rule, rx, roles=ALL_NUM_ROLES):
+        hits.append(mk(rule, p, m.start(), m.end(), sym, note="% symbol after a number (style sheet)"))
+    if not spaced:
+        for p, m in finditer(ctx, rule, r"(?<=\d)[    ]+%", roles=ALL_NUM_ROLES):
+            hits.append(mk(rule, p, m.start(), m.end(), "%", note="% closed up (style sheet)"))
     return hits
 
 
