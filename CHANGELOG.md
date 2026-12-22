@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- The help text of buttons such as **Sounds** and **Light / dark** was hidden behind the panel below. It now always appears on
+  top and stays inside the window.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

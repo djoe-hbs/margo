@@ -226,6 +226,18 @@ const key = (k, target) => (target || document).dispatchEvent(new KeyboardEvent(
      /Please check/.test(document.getElementById('skChange').textContent), document.getElementById('skTitle').textContent);
   window.__pending = null; await sleep(600);
   ok("dialog closes if the run moves on", !skOpen());
+  // ---- help text of buttons: on top of everything, inside the window
+  { document.scrollingElement.scrollTop = document.body.scrollTop = 0; for (let e = document.getElementById("btnSound"); e; e = e.parentElement) e.scrollTop = 0; await sleep(200);
+    const tipEl = document.querySelector(".tip"), bad = [];
+    for (const id of ["btnSound", "btnTheme", "btnDocs", "btnDefault"]) {
+      const b = document.getElementById(id); b.dispatchEvent(new PointerEvent("pointerover", {bubbles:true})); await sleep(600);
+      const r = tipEl.getBoundingClientRect(), q = b.getBoundingClientRect(); tipEl.style.pointerEvents = "auto";
+      const top = [[r.left + 3, r.top + r.height / 2], [r.right - 3, r.top + r.height / 2], [r.left + r.width / 2, r.bottom - 3]].every(([x, y]) => document.elementFromPoint(x, y) === tipEl);
+      tipEl.style.pointerEvents = "";
+      if (!(tipEl.classList.contains("on") && tipEl.textContent === b.dataset.tip && top && r.left >= 0 && r.right <= innerWidth && (r.top >= q.bottom || r.bottom <= q.top))) bad.push([id, tipEl.className, tipEl.textContent, top, r.left, r.right, r.top, q.bottom]);
+    }
+    ok("help text is on top and inside the window", !bad.length, JSON.stringify(bad));
+    document.body.dispatchEvent(new PointerEvent("pointerover", {bubbles:true})); ok("help text goes away", !tipEl.classList.contains("on")); }
   // ---- validation report
   const $v = (id) => document.getElementById(id), open = () => !$v('valOverlay').classList.contains('hidden');
   click($v('btnValidate')); await sleep(100);
@@ -534,4 +546,4 @@ def test_ui_in_headless_edge():
     results = json.loads(h.unescape(m.group(1)))
     failed = [f"{r['name']}: {r['info']}" for r in results if not r["ok"]]
     print(f"{len(results)} UI checks")
-    assert len(results) >= 168 and not failed, "\n".join(failed)
+    assert len(results) >= 170 and not failed, "\n".join(failed)

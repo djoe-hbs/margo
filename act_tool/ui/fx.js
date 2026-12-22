@@ -227,11 +227,40 @@ const FX = (() => {
     t.finished.finally(() => root.classList.remove("vt"));
   }
 
+  /* ---------------------------------------------------------- help text of buttons (data-tip) */
+  function tips() {
+    const tip = document.createElement("div");
+    tip.className = "tip"; tip.setAttribute("aria-hidden", "true"); document.body.append(tip);
+    let on = null, timer = 0, top = 0;
+    const hide = () => { clearTimeout(timer); on = null; tip.classList.remove("on"); };
+    function show(el) {
+      if (el === on) return;
+      hide(); on = el;
+      timer = setTimeout(() => {
+        if (!el.isConnected || !el.offsetParent) return hide();
+        tip.textContent = el.dataset.tip;
+        const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+        top = r.top;
+        const below = r.bottom + 9 + h <= innerHeight - 8;
+        tip.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, innerWidth - w - 8))}px`;
+        tip.style.top = `${below ? r.bottom + 9 : Math.max(8, r.top - 9 - h)}px`;
+        tip.classList.add("on");
+      }, 350);
+    }
+    document.addEventListener("pointerover", (e) => { const el = e.target.closest?.("[data-tip]"); if (el) show(el); else if (on) hide(); });
+    document.documentElement.addEventListener("pointerleave", hide);
+    document.addEventListener("focusin", (e) => { if (e.target.matches?.("[data-tip]:focus-visible")) show(e.target); });
+    for (const ev of ["focusout", "pointerdown", "keydown"]) document.addEventListener(ev, hide, { capture: true, passive: true });
+    document.addEventListener("scroll", (e) => { if (on && tip.classList.contains("on") && e.target.contains?.(on) && Math.abs(on.getBoundingClientRect().top - top) > 3) hide(); }, { capture: true, passive: true });   // only when the button itself moved
+    window.addEventListener("blur", hide); window.addEventListener("resize", hide);
+  }
+
   /* ---------------------------------------------------------- wiring */
   function init({ motion, sound } = {}) {
     soundOn = sound !== false; setMotion(motion);
     document.querySelectorAll("select").forEach((s) => { if (["doc", "profile"].includes(s.id)) dropdown(s); });
     magnets = [...document.querySelectorAll("[data-magnet]")];
+    tips();
     window.addEventListener("pointermove", follow, { passive: true });
     window.addEventListener("keydown", () => (keys = true), true); window.addEventListener("pointerdown", () => (keys = false), true);
     window.addEventListener("pointerdown", (e) => { px.x = e.clientX; px.y = e.clientY; }, { passive: true, capture: true });
